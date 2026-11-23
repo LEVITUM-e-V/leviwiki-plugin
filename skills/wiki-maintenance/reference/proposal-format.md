@@ -11,7 +11,7 @@ The file `preview_apply` and `apply_proposal` take: one proposal per Area. Rows 
 | `shelf` | for move; an archive row implies `archive` | `areas`, `projects`, `archive` or `organisation` |
 | `area` (row) | when `shelf: areas` | the target Area's slug, never a book id |
 | `book` | when `shelf: projects`, `archive` or `organisation` | the target book's slug in `get_wiki_structure` (`p5`, `about`; an archive row: the Deprecated pages book), or its BookStack slug |
-| `chapter` | no | an existing chapter's name, or a new one. New ones count toward `limits.chaptersPerAreaMax`, existing chapters included |
+| `chapter` | no | an existing chapter's name, or a new one. New ones count toward `limits.chaptersPerAreaMax` (a soft limit), existing chapters included |
 | `type` | for move/archive | one of the page types |
 | `also` | no | list of `concept`, `task`, `reference` (never `note`) |
 | `subsystem` | Projects/Archive pages: yes, except an archived page that comes from an Organisation book; Organisation pages: no; Area pages: only when cross-cutting | list of Area slugs, 0–2 cross-cutting |
@@ -52,6 +52,7 @@ The file `preview_apply` and `apply_proposal` take: one proposal per Area. Rows 
 | page … appears more than once | keep one row per page |
 | page … was not found, or you can't see it | drop the row; the page is gone, or your token can't see it |
 | page … is a template or a generated structure page, which stay where they are | drop the row |
+| new chapter "…": a fixed chapter set (prototype book), Archive shelf (frozen), a name that exists (use that chapter), or a page type or bucket word instead of a topic | use an existing chapter, or name the chapter by topic |
 | shelf is required unless the action is skip | add `shelf`, or set `action: skip` (or `action: retag` with `tags`) |
 | a retag row changes tags only: leave out shelf, area, … | drop those fields; or make it a move row |
 | a retag row needs tags.add or tags.remove | add the tag change |
@@ -76,7 +77,6 @@ The file `preview_apply` and `apply_proposal` take: one proposal per Area. Rows 
 | book is required on the … shelf | add the book's slug from `get_wiki_structure` |
 | no book "…" on the … shelf / book "…" is on the … shelf more than once | check the slug with `list_books`; ask the human |
 | a … page needs subsystem: (the Area it belongs to), the only thing that surfaces it in an Area | add `subsystem: [<area>]` (not needed for an archive row of a page from an Organisation book) |
-| … would have … chapters, more than …: file into existing chapters instead of adding … | merge new chapters into existing ones |
 
 ## Warnings (shown to the person; the token is still issued)
 
@@ -89,7 +89,9 @@ The file `preview_apply` and `apply_proposal` take: one proposal per Area. Rows 
 - page … has permissions of its own, which move with it
 - confidence is low: a person should decide this row (it gets the confidence:low tag)
 - subsystem "…" repeats the page's own Area
-- … already has … chapters, more than …
+- … already has … chapters, more than … (the soft limit: the Area is flagged in the sweep)
+- new chapter "…": only one new page goes into it (no chapter for a single page), or it looks like the existing chapter "…" (use that one): the new-chapter checklist of wiki-builder Step 5 applies
+- … would have … chapters, more than …: a new chapter pushes the Area over the soft limit; file into an existing chapter where one fits, otherwise tell the human why a new one is needed
 
 A change with `access` may change who can read the page: a restricted book, or a chapter ordinary members can't open, on either side. A page hidden by its own permissions alone keeps them on the move: that gets only the warning above, no `access`. Neither does a move between open chapters of the same restricted book. Show each such row to the person on its own and get an explicit yes for it. Whether the target is restricted is part of what the token confirms, so a target that became restricted or open since the preview makes the apply refuse the token: preview again. The `access` mark itself goes once the page has moved, so a second call with the same token still fits.
 

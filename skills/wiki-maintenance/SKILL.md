@@ -24,7 +24,7 @@ One loop: **list issues → propose fixes → preview → the human confirms →
 1. **Check your tools.**
    - No `list_issues`: say the leviwiki plugin isn't connected and stop.
    - The steward tools are listed only for members of the `LeviWiki-Stewards` Entra group: `preview_apply`/`apply_proposal`, `preview_undo`/`apply_undo`, `preview_tag_rename`/`apply_tag_rename`, `preview_structure_fix`/`apply_structure_fix`. The rest (`list_issues`, `mark_reviewed`, `dismiss_issue`, `preview_page_tags`/`apply_page_tags`, `preview_edit`/`edit_page`, `preview_link_titles`/`update_link_titles`) every member has. If you need a steward tool and it's missing, say: "The steward tools are missing: you need to be in the LeviWiki-Stewards group, then sign in again (Claude Code: `/mcp` → Authenticate; Claude Desktop or claude.ai: disconnect and reconnect the leviwiki connector). If you are, the gateway's STEWARD_GROUP_ID isn't set up." Then continue report-only. Never improvise another way to write (no `publish_page` for moves).
-2. **Call `get_wiki_structure`** (later calls in the session: `rules: false`). Areas, the other books (Organisation, prototype, archive) with their chapters, shelves, the tag vocabulary and `limits.chaptersPerAreaMax` come from there, never from memory. Classify every row by `rules`, `tags.rules` and `chapterRules` (shared detail: [reference/common.md](reference/common.md), "Structure"). No `rules` field: stop and tell the human the wiki backend is out of date.
+2. **Call `get_wiki_structure`** (later calls in the session: `rules: false`). Areas, the other books (Organisation, prototype, archive), the chapter templates, shelves, the tag vocabulary and `limits.chaptersPerAreaMax` come from there, never from memory (the chapters of an Area book live in the wiki: `list_chapters`). Classify every row by `rules`, `tags.rules` and `chapterTemplates` (shared detail: [reference/common.md](reference/common.md), "Structure"). No `rules` field: stop and tell the human the wiki backend is out of date.
 
 ## On Claude Desktop or claude.ai
 
@@ -55,7 +55,7 @@ The tools and the steward check above are the same there. Not tested there: the 
 - **Never** put `status:` or `last-reviewed:` into a proposal (`mark_reviewed` does those), nor an `owner:`/`book:` tag; preview refuses them.
 - Proposals name **Area slugs, never book ids**.
 - Tag values only from `get_wiki_structure`; a missing value is a vocabulary proposal for the steward, never an invented variant.
-- **Chapters:** at most `limits.chaptersPerAreaMax` per Area, **existing chapters included**. Topic chapters only, never type-named ones ("Tasks", "References").
+- **Chapters:** aim at no more than `limits.chaptersPerAreaMax` per Area, **existing chapters included**; the limit is soft, so going over it only warns and needs a reason you tell the human. Topic chapters only, never type-named ones ("Tasks", "References").
 - **Tags without a move** (`status:deprecated` where it is, a `subsystem:` added, a stray tag off) and **renames** (title and link text on other pages) are not proposal rows: read [reference/tags-and-renames.md](reference/tags-and-renames.md) before the first one. Each is preview → yes on the exact list → apply.
 
 **Scope: long-term knowledge vs changelog content** (the rules' "Scope: what the wiki keeps"). A topic-chapter page, or a page you read while classifying or confirming staleness, that is mostly commit hashes, "merged"/"bumped" events, per-run logs or to-do lists is a steward finding, however current it looks.
@@ -72,6 +72,7 @@ The tools and the steward check above are the same there. Not tested there: the 
 |---|---|---|
 | Filing | `outside-area`, `no-type`, page moves suggested by `chapter-sprawl` / `chapters-per-area` | a small proposal (mode B steps 4–6) for those pages |
 | Confirm | `stale`, `canonical-without-review` | ask whether the page is still accurate (unless the page keeps AI out (`no-ai`), you may summarise it to help them judge). On a clear yes, `mark_reviewed {pageId}`; for several, ask once for the listed pages and call `mark_reviewed {pageIds: [...]}` (up to 50; a result per page: ok, skipped, or failed with the message). Obsolete: an `archive` row. `canonical-without-review` not confirmed: lower `status` (tags without a move) |
+| Chapter | `chapter-unapproved` (a chapter made by hand in BookStack, without the `chapter-approved` tag) | ask the owning team's lead; if the chapter is meant, `preview_structure_fix` `{type: "approve_chapter", chapterId}` (adds the tag, undoable); otherwise move its pages to a chapter that fits (`preview_apply`) and delete the empty chapter by hand (a rename does not add the tag) |
 | Structure | `structure-drift` conflicts, `tag-vocabulary` with a `renameHint` | mode C |
 | Retag | `confidence-low` (remove `confidence:low` once the human decided); `needs-review-open` with reason `duplicate` (remove it once resolved); `tag-vocabulary` without a hint (remove the tag or replace it with a vocabulary one; a bad `type:` value too, which a tag rename refuses); `tag-placement` (remove the tag, or keep the home and at most two cross-cutting values; more is several pages: tell the human, splitting is theirs); opting a page out of AI (add `no-ai`) | a small proposal of `retag` rows (mode B steps 4–6) with `tags: {add, remove}`, or `preview_page_tags` (tags without a move; no steward group needed) |
 | For a person | `secret-scan`, `empty-page`, `book-owner-missing`, `own-permissions` (a page or chapter with its own permissions: move it into a restricted book, or remove them in BookStack; if they stay, an admin grants the Index reader role view there so it is searchable, and `no-ai` if AI must not read it) | show the finding's `fix.hint` and link. `empty-page`: fill it, add an `asset:` tag if it fronts a file, or an `archive` row. `book-owner-missing` is fixed on the server by the wiki operator (the structure build). `needs-review-open` with reason `type`, `status`, `vocabulary` or `stub`: fix the cause (a `type:` tag, a `status:` tag...); the hygiene validator clears the flag on the next edit. Removing `no-ai` is done in the BookStack editor |
@@ -96,7 +97,7 @@ The tools and the steward check above are the same there. Not tested there: the 
   - the **Area** (other shelves: the book's slug from `get_wiki_structure`, e.g. `p5`, `about`)
   - the **type** and `also:`
   - `subsystem:`: required on Projects/Archive pages, never on Organisation pages, otherwise only when cross-cutting; an archived page from an Organisation book (or already in an archive book, its origin gone) needs none
-  - a **chapter**: a topic chapter of the Area book, or one of the book's own (a prototype book's: `prototypeChapters`, its Flight tests pages titled by `chapterRules`)
+  - a **chapter**: a topic chapter of the Area book, or one of the book's own (a prototype book's: the chapters of its template, its Flight tests pages titled by the template's rules in `chapterTemplates`)
   - an obsolete page: `archive` into the Deprecated pages book (shelf `archive`, its slug from `get_wiki_structure`); a retired prototype's records: `move` to its archive book
   - a **confidence** and a one-line **reason**
 - Write each row into its target Area's working file at once. After each batch keep only the rows in mind, not the page text.
@@ -107,8 +108,8 @@ The tools and the steward check above are the same there. Not tested there: the 
 
 ### 3. Chapters
 - `list_chapters` for the Area's book.
-- Group the rows into topic chapters. Reuse existing chapters first; keep existing + new at or under `limits.chaptersPerAreaMax`.
-- Name new chapters by topic ("Motor control", "Ground station"), never by type.
+- Group the rows into topic chapters. Reuse existing chapters first; aim to keep existing + new at or under `limits.chaptersPerAreaMax` (soft: over it, say why).
+- Name new chapters by topic ("Motor control", "Ground station"), never by type. Chapters live in the wiki: a new one needs the Step 5 checklist of wiki-builder confirmed with the human (no existing chapter fits, at least two pages, the Area under its soft limit or a reason, the owning team's lead agreed), and `preview_apply` refuses a type-like name and prototype or Archive books and warns about the rest; show its warnings.
 - Spell each chapter the same in every row, existing ones exactly as `list_chapters` shows them. A new chapter is created under the first row's spelling.
 
 ### 4. Review with the human

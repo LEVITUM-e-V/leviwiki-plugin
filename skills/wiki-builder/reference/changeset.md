@@ -12,7 +12,7 @@ characters; in a migration the plan key, lower-cased) and a `kind`:
 
 - `create`: `bookId`, `chapterId` **or** `newChapterName`, `title`, `markdown`, `tags`
   (one `type:`; never `last-reviewed`: a changeset sets none), `summary?`. Checked as
-  `preview_publish` checks a create, plus a secret scan of the text.
+  `preview_publish` checks a create, plus a secret scan of the text. A new chapter is made once per name and book, tagged `chapter-approved`, shared by the creates that name it (the single-page warning counts the pages of the set); run the Step 5 checklist with the human first. The preview refuses a chapter in a prototype or Archive book, named like a page type or existing, and lists the warnings on the review page.
 - `edit`: exactly `preview_edit`'s input, plus `key` and `kind: "edit"` (an unknown field is refused):
   `pageId` (number), `ops` (the section operations below), `title?` (a rename; with no `ops` it is a rename alone), `summary?` (up to 180 characters, the revision note),
   `reviewed?` (false unless the human said the whole page is accurate), `tags? {add, remove, set}` (lists of `name` or `name:value`; only together with `ops`), `gfmTables?`.

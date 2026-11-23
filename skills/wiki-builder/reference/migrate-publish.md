@@ -32,7 +32,7 @@ applied and its ids are in `state.yaml`):
    in a cycle with this one, plain text (the other page's title), and the link goes in the
    fixup set below. Never a `ledger:` or a bare `draft:` anywhere else: the preview refuses it.
 3. **Ops:** a plan `create` is a `create` op (`bookId`, `chapterId` from `list_books` /
-   `list_chapters`, or `newChapterName`; tags from the vocabulary, `status:draft`, never `last-reviewed`).
+   `list_chapters`, or `newChapterName` after the Step 5 chapter checklist and the owning lead's agreement; tags from the vocabulary, `status:draft`, never `last-reviewed`).
    A plan `update` is an `edit` op: `ops` are section ops (`replace-section`,
    `insert-section-after`, `append-section`) over `replace-all`, which retypes the whole page
    and can hide a typo in the diff; the sections are the headings in the plan page's

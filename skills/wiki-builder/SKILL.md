@@ -45,7 +45,8 @@ Not tested there: the file upload in Step 6 (it needs a command that PUTs bytes)
    auto-publish. Any change to a draft or edit, however small, means a new
    preview and a new yes.
 2. **Structure comes from `get_wiki_structure`, never from memory:** Areas,
-   books, chapters, filing rules, page types, templates and tag values.
+   books, chapter templates, filing rules, page types, templates and tag values
+   (an Area's chapters: `list_chapters`).
    Tags from its vocabulary only; a missing value is a proposal for the
    steward, never an invented variant.
 3. **Every page has a `type:` tag.** Chapters are by topic, so the type lives
@@ -91,7 +92,7 @@ Never ask the user to re-explain what is already in the conversation.
 
 ## Step 2 — Classify (with confidence)
 - Call `get_wiki_structure` once per session (later calls `rules: false`):
-  `rules` (filing tests, types, naming), `tags.rules` and `chapterRules`
+  `rules` (filing tests, types, naming), `tags.rules` and `chapterTemplates`
   say how to classify (common.md, "Structure"). Without `rules`, stop and
   tell the user the wiki backend is out of date.
 - If no book or chapter fits, surface it rather than inventing a home.
@@ -153,10 +154,13 @@ level if you can't infer it, and confirmation of any asset to store.
   same Area (`status:canonical` or `reviewed`), match its level of detail;
   don't copy its content.
 - **Chapter:** always in a chapter of its book, never a type-named one. Area
-  book: a topic chapter (`get_wiki_structure` lists them). Prototype book:
+  book: a topic chapter (`list_chapters` lists them; they live in the wiki, not in the structure). Prototype book:
   one of Overview, Design, Airframe, Powertrain, Avionics, Flight tests.
   Propose it from subsystem + subject; if unclear or new, surface it for
-  confirmation rather than guessing, never create one silently.
+  confirmation rather than guessing, never create one silently. Chapters are live in the wiki: before
+  `newChapterName`, confirm with the human that no existing chapter covers the topic (`list_chapters`); at least two pages will live there; named by topic in English, never by page type; the Area is under the chapter limit (soft: over it needs a reason and the weekly sweep flags it); the owning team's lead agreed (name them in the summary). Prototype and
+  Archive books take no new chapters. The preview refuses a bad one and shows warnings (near-duplicate,
+  a single page, Area over its limit): show them; the new chapter is made with the `chapter-approved` tag.
 - **Existing page:** start from it as it is (`get_page`: `format` =
   markdown | html | empty, and `sections`) and change it via Step 8a, not an
   update draft. `publish_page` updates are deprecated, and refused for a
@@ -177,7 +181,7 @@ repository; the page summarises and links it.
 **Draft object** (`preview_publish {draft}`):
 - `op`: create | update; `pageId` (update)
 - `bookId` (create; from `list_books`); `chapterId` (from `list_chapters`
-  for that book) or `newChapterName` (a confirmed new chapter)
+  for that book) or `newChapterName` (a new chapter, only after the Step 5 checklist; the preview checks it and shows warnings)
 - `title`, `markdown`
 - `tags`: `[{name, value}]` with `type` and the rest; `status:draft` for a
   new page; never `last-reviewed` (publishing sets it)
