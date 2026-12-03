@@ -11,7 +11,7 @@ Staged files wait 8 hours by default, like a preview (the operator can change it
 
 Then `extract_asset` (sha256 + kind) for datasheet/slides/tabular/log to get text back, and by kind:
 
-- **Datasheet (PDF):** `extract_asset` (kind: datasheet) → reference stub (`asset:datasheet`) + key specs in the At-a-glance table; the PDF is attached.
+- **Datasheet (PDF):** `extract_asset` (kind: datasheet) → reference stub (`asset:datasheet`) + key specs in the At-a-glance table; the PDF is attached. Put in the table the specs LEVITUM actually uses or measured; the full spec stays in the PDF (do not retype it, scope check in SKILL.md Step 5).
 - **Log:** `extract_asset` (kind: log) → note/reference summary (`asset:log`); for a test session draft the summary from the `log` template and name the attached file under Raw data. NEVER embed the raw log.
 - **Spreadsheet or table (`asset:tabular`: csv, tsv, xlsx):** csv/tsv → `extract_asset` (kind: tabular); small → table; large → summary + attached file. xlsx has no extractor (the call refuses it): attach it, describe its sheets and purpose only from what the user tells you, or have them export the sheet to csv. Never tag a spreadsheet `asset:csv`; that is the deprecated name and gets retagged.
 - **Pasted image:** describe what you actually SEE (do not invent values); put the image in the page (base64 in the markdown auto-extracts to the gallery); the description is the searchable text.

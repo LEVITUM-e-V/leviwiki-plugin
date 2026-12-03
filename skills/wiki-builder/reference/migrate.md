@@ -48,7 +48,7 @@ script"). Say which fallback you use.
    **The main session never reads source files or all of `units.yaml`:**
    readers return units, and the script's views (`--subjects`, `--conflicts`,
    `--units-for <page>`) show you what you need. **You write the ledger with
-   `scripts/ledger.mjs`** (init, add-source, set-source-verdict, add-units, set-unit-verdict, add-decision, set-policy, set-fate, add-sweep, upsert-page, add-review,
+   `scripts/ledger.mjs`** (init, add-source, set-source-verdict, add-units, set-unit-verdict, set-findability, add-decision, set-policy, set-fate, add-sweep, upsert-page, add-review,
    set-phase, note; migrate-ledger.md), never with string edits of the YAML: it appends or updates
    and checks in one step, and refuses a change that would add a problem. Your own notes and
    where to continue after a compaction or a usage-limit stop go in `state.yaml` `notes:` and
@@ -126,16 +126,17 @@ loading the structure, the search recipe, the skills-version note) is in
 Ask in **one batch, up front** (so the later steps don't need rounds of questions):
 1. the sources (folders, repositories and paths, page ids, files) and the **scope** (the whole folder?), the target Areas or books;
 2. **what is current and what is old**, for each source whether it describes the current state or a plan (a flag or job in the repo may not be on the server yet);
-3. **what needs the human's ok**: e.g. general knowledge may be placed freely, facts about the team's own systems or prototypes need an ok per unit (such a unit gets `needs_ok: true`);
+3. **what needs the human's ok**: e.g. facts about the team's own systems or prototypes need an ok per unit (such a unit gets `needs_ok: true`). Generic knowledge is not placed freely: it is linked (item 11);
 4. **media**: recordings and decks: match each recording to its deck and link it, decompose it, or ignore it?
 5. **third-party material** (vendor documents, courses): stays in the source?
 6. **outside documents** allowed to fill gaps, or only the sources?
 7. **archived or frozen** pages and books as targets: edit them, or not?
 8. **known reorganisations** (a subteam that moved, a renamed Area) that make a source's names out of date;
 9. **out-of-scope trackers** (Planner tasks, flight test or PID logs…);
-10. **who can read each source and each target book** (restricted or open). Record `state` and `restricted` per inventory row, `audience` and `restricted` per plan page.
+10. **who can read each source and each target book** (restricted or open). Record `state` and `restricted` per inventory row, `audience` and `restricted` per plan page;
+11. **generic knowledge with a public source** (how a CAN bus works, a vendor's setup steps, datasheet specs): "Generic knowledge with a public source: link it instead of copying it?" Record `mode: link` (the default: it is linked, and only what LEVITUM adds is copied, the test in Step M3) or `mode: copy` (the human lets it be placed; a placed `public` unit then needs no decision). The reader classifies either way, and an `uncertain` unit goes to the human in both modes. `ledger.mjs set-policy public_knowledge` takes the mode like `media`. The key is required only once units carry `findability`: **a job started before the field existed keeps working as it is** (every unit counts as `levitum`, mode `link`); to apply the test to it, ask the one question, `set-policy public_knowledge`, and set the field on units with `ledger.mjs set-findability <unit> <value>`.
 
-Each answer goes into `state.yaml` `policies:` (keys `scope`, `currency`, `needs_ok`, `media`, `third_party`, `outside_docs`, `archived`, `reorganisations`, `out_of_scope`) through `ledger.mjs set-policy <key>`, with the human's own words (`decided_by: user`); the media answer also gets `mode: link | decompose | ignore`. A question that does not apply is recorded as "asked: not applicable". **The script fails from phase `decompose` on while a key is missing.** Policies are the first place to look before any later question (Step M5): never ask again what a policy or decision already settles. Route small jobs now (above).
+Each answer goes into `state.yaml` `policies:` (keys `scope`, `currency`, `needs_ok`, `public_knowledge`, `media`, `third_party`, `outside_docs`, `archived`, `reorganisations`, `out_of_scope`) through `ledger.mjs set-policy <key>`, with the human's own words (`decided_by: user`); the media answer also gets `mode: link | decompose | ignore`. A question that does not apply is recorded as "asked: not applicable". **The script fails from phase `decompose` on while a key is missing.** Policies are the first place to look before any later question (Step M5): never ask again what a policy or decision already settles. Route small jobs now (above).
 
 ## Step M2 — Inventory
 One row per source item: path or URL, **version** (commit sha, file modified
@@ -169,9 +170,18 @@ Each unit: `id`, `source`, `version`, `kind` (method, data, decision,
 procedure, changelog, secret, todo, risk), `subject` (a short key to group
 conflicts), `text`, `origin` (**read**, **inferred** or **human**), `state`
 (copied from the source row: current or plan), `verdict`, `target`,
-`superseded_by`. Set the verdict now where it is clear (changelog and todo →
+`superseded_by`, `findability` and, for `public` and `mixed`, `public_source`. Set the verdict now where it is clear (changelog and todo →
 `drop` or `link-only` with the reason; secret → `secret`); the rest stays
 `pending` until Step M4. A decomposed source with no unit gets `no_knowledge`.
+
+**What does LEVITUM add?** The reader asks it of every unit and returns `findability`:
+- `levitum`: our choices and their reasons, our values and settings, measured values, deviations from a vendor default, pitfalls where public docs are wrong or missing, who owns what, our procedures, decisions, lessons. Kept.
+- `public`: the same for every team that uses the tool or part, **and** a stable public source can be named (vendor docs, a standard, an official tutorial, a datasheet already attached). Linked, not copied.
+- `mixed`: a generic part plus a LEVITUM delta. Where possible the reader splits it into a `public` and a `levitum` unit. A `mixed` unit that stays whole is placed, but the draft keeps its generic part to one sentence plus the link ("We use X (vendor guide v3, <link>) with these three settings changed, because …").
+- **Hard-won knowledge is `levitum`, even when it looks generic**: it took the team effort to find out, or the public docs are wrong or missing. So is material behind a paywall, a course login or an account: it is not easy to find.
+- `uncertain`: the reader can't tell. It goes to the human (Step M5). **A `public` unit without a source the reader can name is `uncertain`, never `public`.**
+
+For `public` and `mixed` the reader gives `public_source`: the title, publisher and version of the public document. **Never a URL**: the reader has no web tool and a URL from memory is a guess.
 
 ## Step M3b — Wiki sweep
 Before planning, find what the wiki already says, so nothing is written twice and nothing
@@ -286,6 +296,8 @@ Per target page, from the units (not per unit):
 - **Splits and merges** of existing pages: migrate-publish.md, "Split and merge".
 - Value used on several pages → one reference page, the others link it.
 
+**Generic knowledge is linked, not placed.** Each `public` unit becomes `link-only` with `reason: public` and the resolved URL in `link`. You resolve it from `public_source` with a web search or fetch of the named document: **the URL must come from a fetch result, never from memory**, and a source you can't find: `ledger.mjs set-findability <unit> uncertain` and it is a question for Step M5. The draft keeps the document's name next to the link (title, publisher, version), so it can be searched for if the URL moves. A `mixed` unit is placed, with its generic part cut to one sentence plus the link (Step M6). A source the wiki already holds is `link-only` to `/link/<id>` as before.
+
 Write `plan.yaml` (migrate-ledger.md), assign every `pending` unit its
 target page (one) or a verdict. **Also write, from `get_wiki_structure`:** per page
 its `type` (and `also`, `form`), its `template` (the type's template headings in order,
@@ -297,7 +309,7 @@ script now: it warns about a procedure unit off a task page, data on a concept o
 in an Area, a changelog or todo unit placed, a decision unit not alone on a note, and a
 missing overview edit; fix the plan or ask the human (a recorded `mixed` / `skip_overview`
 decision waives a rule), and
-show the human **one table**: page,
+show the human **one list "linked out, not copied"**: per `public` unit its paraphrase, its public source and the URL, so they can pull any back (a decision, `decision: <id>`, and the unit is placed after all); the script warns about a page whose units are mostly `public` or `mixed` ("this page may not need to exist"). Show also **one table**: page,
 action (create/update/archive), filing, type, tags, **audience / target book
 and whether it is restricted**, unit count; then the `risk` units with what
 they say, the `plan`-state units that would be placed, and the `drop` /
@@ -333,7 +345,7 @@ without opening the ledger: the unit's text **paraphrased** (never source text),
 `open_questions` with `source` and `options` (and `rows` when it asks a yes for source rows). Before
 asking, check `policies` and `decisions`: **never ask again** what the human already settled. A fact you
 volunteer or the human mentions in passing becomes a decision (or a unit with `origin: human`) **at
-once**, not at the end. The recordings that could not be resolved to a SharePoint URL (Step M2) are in this batch.
+once**, not at the end. The recordings that could not be resolved to a SharePoint URL (Step M2) are in this batch. So is each **`uncertain` unit** (findability), as its own standalone question: the unit paraphrased, its source's name, why it is unclear (is it generic? is there a public source?), and the options **keep on the page / link to <the named source> / drop**; the answer is a decision that lists the unit (`units: [uNNN]`, as for the `contradicts` mentions; or `about: findability` with the unit's `subject`; a decision about the subject's value does not count), then `confirmed: <id>` on the unit, whatever the verdict (also a drop) (and `link-only` with the resolved link if the human chose the link). Never keep or link it silently.
 
 ## Step M6 — Draft from units only
 Per page, in the **everyday way** (SKILL.md Step 5): the page type's template from
@@ -342,7 +354,7 @@ the vocabulary, `status:draft` for a new page, `validation:researched`.
 Write the draft to `drafts/<plan key>.md` in the job folder. Sources go in
 Related or a **Sources line with the exact versions** (a commit link, a file
 and its date, a page revision); never copy volatile values, link them.
-Links to another new page are `ledger:<key>` until it has an id. A fact from a
+A `public` unit is on the page only as its link and the document's name; a `mixed` unit gets one sentence of the generic part plus the link, never an explanation of public background (the coverage check flags it as `[generic]`). Links to another new page are `ledger:<key>` until it has an id. A fact from a
 `plan`-state unit says it is planned. Anything the page needs that no unit
 holds is a **question** for the human, in one batch, not text. **A `TODO` line in text carried over from an existing page
 becomes `Open question: …`** (the draft check refuses `TODO`, `TBD` and the like, and stays that way). **A SharePoint or OneDrive link

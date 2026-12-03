@@ -34,6 +34,7 @@ recording's link or holds one the plan does not list.
 | `[conflict]` | The page contradicts a unit, or two units disagree | A page that merely drifted from its unit: fix the page to the unit. A **late conflict** (two units, a unit against a wiki page's value, or a decision the human made that the page now contradicts): append the other value as a unit with the shared `subject`, set `phase: reconcile` and send it to the human at Step M5; **never settle it in the draft** |
 | `[inferred]` | The page rests on an inferred unit that isn't confirmed | The human confirms it (a decision, then `confirmed: <id>` on the unit), or it goes |
 | `[excluded]` | The page states something left off on purpose | Remove it; a link to where it stays is fine |
+| `[generic]` | The draft explains public background beyond what its units hold: more than one sentence of generic explanation where a link would do (also for a `mixed` unit's generic part, and for a unit linked out as public) | Cut it to one sentence plus the unit's link (the public source's name stays next to it), or ask the human; if the human wants the text, record a decision and a unit for it |
 | `[media]` | The linked recordings differ from PLANNED MEDIA in number or name ("there is no third video") | Add the missing link (its `url` is in the inventory row) or remove the extra one; if the plan itself is wrong, fix `media:` on the plan page and the media rows, not the draft alone |
 
 A `[conflict]` is never "resolved" by choosing a value yourself: Claude may suggest, only the human decides

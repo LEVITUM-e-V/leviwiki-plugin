@@ -8,7 +8,8 @@
 //   node ledger.mjs <job dir> set-source-verdict <source id> <verdict> [--reason <text>] [--block-reason <text>] [--duplicate-of <id>] [--no-knowledge <text>]
 //   node ledger.mjs <job dir> set-unit-verdict <unit id> <verdict> [--target <plan key>] [--link <url>] [--reason <text>] [--decision <id>] [--merged-into <unit id>] [--superseded-by <unit id>] [--confirmed <id>]
 //   node ledger.mjs <job dir> add-review   <input>     record a coverage / cold-read result for a plan page (state.yaml reviews:; the input carries the sha256 the bundle printed, a changed draft is refused)
-//   node ledger.mjs <job dir> add-units    <input>     append units (ids u001... assigned, counts in state.yaml updated)
+//   node ledger.mjs <job dir> set-findability <unit id> <levitum|public|mixed|uncertain> [--public-source <text>]   set or change a unit's findability in place (public and mixed need a source)
+//   node ledger.mjs <job dir> add-units    <input>     append units (ids u001... assigned, counts in state.yaml updated; a unit may carry findability levitum|public|mixed|uncertain and public_source: check-ledger.mjs checks them)
 //   node ledger.mjs <job dir> add-decision <input>     append a decision of the human (decided_by: user, id and date added)
 //   node ledger.mjs <job dir> set-policy   <key> <input> | --na    record an intake answer (policies.<key>)
 //   node ledger.mjs <job dir> set-fate     <source id> <input>     set a source's proposal or fate fields in inventory.yaml
@@ -21,7 +22,7 @@
 // <input> is `--json '<value>'`, `--yaml '<text>'` (the reader's flow lines), `--file <path>` (JSON or YAML) or `--stdin`.
 // Flags count only before a `--` separator (for `note` only as the first argument); after it everything is text, so a note may say "--next".
 // A file other than units.yaml is rewritten in a canonical layout (comments are not kept); units.yaml is only appended to
-// (set-unit-verdict is the one exception: it changes a unit's verdict fields in place, never its text, source or id).
+// (set-unit-verdict and set-findability are the exceptions: they change a unit's verdict or findability fields in place, never its text, source or id).
 // A change is refused only for problems it ADDS: a problem that already existed (a count mismatch after an interrupted write, say) does not block it (problems are compared with their numbers normalised, so a count that moved is not new).
 // Exit 0: written; 1: refused (the problems the change would add are listed, nothing is written); 2: usage or unreadable ledger.
 
@@ -30,7 +31,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PHASES, POLICY_KEYS, POLICY_NA, REVIEW_COLD, REVIEW_COVERAGE, SOURCE_VERDICTS, UNIT_VERDICTS, checkLedger, loadJob, parseYaml } from "./check-ledger.mjs";
+import { PHASES, POLICY_KEYS, POLICY_NA, REVIEW_COLD, REVIEW_COVERAGE, SOURCE_VERDICTS, UNIT_FINDABILITY, UNIT_VERDICTS, checkLedger, loadJob, parseYaml } from "./check-ledger.mjs";
 
 /** The inventory fields set-fate may write: the M9 proposal and the executed fate. */
 export const FATE_FIELDS = ["disposition", "disposition_reason", "lives_at", "new_path", "breaks", "order", "fate", "fate_link", "fate_reason", "decision", "executed_at", "version_checked", "branch", "pr", "default_branch", "unresolved", "url"];
@@ -315,6 +316,15 @@ export function apply(job, cmd, args, input, flags = []) {
       for (const [flag, field] of Object.entries(map)) if (opts[flag] !== undefined) unit[field] = opts[flag];
       return { files: ["units.yaml"], summary: `unit ${unit.id}: verdict ${unit.verdict}${unit.target ? ` on ${unit.target}` : ""}` };
     }
+    case "set-findability": {
+      const { opts, pos } = takeOpts(args, ["--public-source"]);
+      const unit = list(job.units?.units).find((u) => String(u.id) === String(pos[0]));
+      if (!unit) throw new Error(`set-findability: ${pos[0] ?? "(no id)"} is not a unit`);
+      if (!UNIT_FINDABILITY.includes(pos[1])) throw new Error(`set-findability: the value must be one of ${UNIT_FINDABILITY.join(", ")}`);
+      unit.findability = pos[1];
+      if (opts["--public-source"] !== undefined) unit.public_source = opts["--public-source"];
+      return { files: ["units.yaml"], summary: `unit ${unit.id}: findability ${unit.findability}` };
+    }
     case "add-review": {
       const r = items(input, "review")[0];
       if (!r?.plan) throw new Error("add-review: the input needs plan (the plan page's key)");
@@ -433,7 +443,7 @@ export function splitArgs(cmd, tail) {
 export function main(argv) {
   const [dirArg, cmd, ...tail] = argv;
   if (!dirArg || !cmd) {
-    console.error("usage: ledger.mjs <job dir> <init|add-source|set-source-verdict|add-units|set-unit-verdict|add-decision|set-policy|set-fate|add-sweep|upsert-page|add-review|set-phase|note|repair-counts> ... (see the header of this script)");
+    console.error("usage: ledger.mjs <job dir> <init|add-source|set-source-verdict|add-units|set-unit-verdict|set-findability|add-decision|set-policy|set-fate|add-sweep|upsert-page|add-review|set-phase|note|repair-counts> ... (see the header of this script)");
     return 2;
   }
   try {

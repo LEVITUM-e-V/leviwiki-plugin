@@ -45,7 +45,7 @@ Sweep-mode lines (rows for `ledger.mjs upsert-page --yaml`, ranks for `add-sweep
 `- {id: 9002, state: compared, compared: {u003: "covered#steps", u008: new, u009: conflict}}` and, per conflict, `- {conflict: u009, page: 9002, unit_says: "<paraphrase>", page_says: "<paraphrase>", section: "Limits"}`.
 A page that has a row is not opened again unless its `revision` changed. You turn `candidate` OneDrive and GitHub hits that are documentation into inventory rows and `units`-mode calls, record the searches in `sweep.yaml` and the rows in `pages.yaml` (migrate-ledger.md).
 
-Unit line: `- {id: tmp1, source: s01, version: "…", state: current, kind: …, subject: …, text: "…", origin: read|inferred}`.
+Unit line: `- {id: tmp1, source: s01, version: "…", state: current, kind: …, subject: …, text: "…", origin: read|inferred, findability: levitum|public|mixed|uncertain, public_source: "<title, publisher, version>"}`. `findability` is the answer to "What does LEVITUM add?" (migrate.md Step M3); `public_source` only for `public` and `mixed`, **never a URL** (the reader has no web tool; the lead resolves the URL at Step M4 from a search or fetch result).
 
 ## What you do with the answer
 
@@ -66,7 +66,7 @@ Questions that come out of a unit (inferred, unclear, a source against a policy)
 forwarded as `u045`: the lead writes each as a stand-alone question (the unit's paraphrase, the
 source's name, what is unclear, the options; migrate.md Step M5) after checking `policies` and `decisions`.
 
-Checks on what comes back: a long source with two units was cut too coarsely,
+Checks on what comes back: a `public` or `mixed` unit without a `public_source` is sent back (the script refuses it); a unit the reader can't place is `uncertain`, not guessed. A long source with two units was cut too coarsely,
 one unit per sentence too finely: re-brief. Every `inferred` unit is shown to
 the human at Step M5; it is placed only with `confirmed: <decision id>`.
 

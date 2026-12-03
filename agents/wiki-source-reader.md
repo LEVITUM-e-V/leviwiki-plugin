@@ -41,7 +41,7 @@ Add `empty: true` for a source with no knowledge in it (a title only) and `dupli
 
 Return **units only**, no summary, one YAML line per unit:
 
-`- {id: tmp1, source: <id>, version: "<version>", state: <current|plan>, kind: <…>, subject: <…>, text: "<…>", origin: read|inferred}`
+`- {id: tmp1, source: <id>, version: "<version>", state: <current|plan>, kind: <…>, subject: <…>, text: "<…>", origin: read|inferred, findability: levitum|public|mixed|uncertain, public_source: "<title, publisher, version>"}`
 
 - A unit is a knowledge item: a procedure, a decision with its reason, a value table, an explanation. A value, a limit and a rule each get their own unit. Not one per sentence.
 - `text` carries its context ("P5's battery: 6S 16000 mAh", not "16000 mAh") and keeps the source's numbers and units exactly. One line; escape quotes.
@@ -49,6 +49,8 @@ Return **units only**, no summary, one YAML line per unit:
 - **A secret** (password, token, key, bank data): one unit of kind `secret` that says that one exists and where, **never its value**, not even partly.
 - `subject`: a short lowercase key that the same fact in another source would share (`p5-battery-capacity`).
 - `origin`: `read` if the source says it; `inferred` if you concluded it (a sum, a reason nobody wrote, a conversion). When in doubt, `inferred`.
+- `findability`: ask of every unit "What does LEVITUM add?". `levitum`: our choices and their reasons, our values and settings, measured values, deviations from a vendor default, pitfalls where the public docs are wrong or missing, who owns what, our procedures, decisions, lessons. `public`: the same for every team using the tool or part, **and** you can name a stable public source (vendor docs, a standard, an official tutorial, a datasheet). `mixed`: a generic part plus a LEVITUM delta; split it into a `public` and a `levitum` unit where you can, otherwise `mixed`. Hard-won knowledge (it took the team effort to find out, or the public docs are wrong or missing) and material behind a paywall, a course login or an account are `levitum`, even if they look generic. When you can't tell, or can't name a source, say `uncertain`: a `public` unit without a nameable source is `uncertain`, never `public`.
+- `public_source` (for `public` and `mixed` only): the title, publisher and version of the public document, in words. **Never a URL**: you have no web tool and a URL from memory is a guess.
 - `state` is the one you were given for that source; copy it.
 - Don't judge, merge across sources, rewrite or translate. Don't drop anything because it looks minor.
 - Sources with no knowledge: list them under `skipped` with the reason; no units.

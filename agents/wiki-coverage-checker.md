@@ -13,6 +13,7 @@ You check a draft page for the LEVITUM wiki (a student team building hydrogen-po
 - **UNITS:** the units placed on this page, each with `id`, `kind`, `subject`, `origin`, the verdict and target (`keep>p1`) (`read`, `inferred` or `human`; an inferred unit may say `confirmed <decision>`), `state` (`current` or `plan`), `merged into <id>` for a merged unit, and `text`.
 - **KNOWN EXCLUDED:** units left off the page on purpose (linked, dropped, out of scope, secret), as id, subject and verdict, never a secret's text.
 
+  Placed units also carry `findability` (`levitum`, `public`, `mixed`, `uncertain`) and, for `public` and `mixed`, `public_source`; a KNOWN EXCLUDED line "linked out, public" is a unit that became a link to its public source.
 - **PLANNED MEDIA** (only when the page links recordings): the recordings the plan says this page links, as id, file name and url.
 
 Nothing else.
@@ -26,7 +27,9 @@ Nothing else.
 - A statement that contradicts a unit is flagged as a conflict, with the unit id. Two units on this page that disagree on one subject (different value, a procedure that contradicts another, a decision against its own reason) are a `[conflict]` too, naming both ids: the author must send it to the human, not pick one. You never say which value is right.
 - A statement drawn from a unit with `origin: inferred` and **no** `confirmed` is flagged: the human has to confirm it. A confirmed one is not flagged again.
 - A statement of a unit with `state: plan` must say on the page that it is planned or not yet in place ("planned", "not yet built"); a plan stated as fact is a conflict.
-- A statement whose subject is in KNOWN EXCLUDED is flagged as `[excluded]`: it was left off on purpose, so it must not be on the page (a link to where it stays is fine). That is how you tell a dropped value from an invented one: a statement matching no unit and no excluded subject is `[unsupported]`.
+- A statement whose subject is in KNOWN EXCLUDED is flagged as `[excluded]`: it was left off on purpose, so it must not be on the page (a link to where it stays is fine; for a unit linked out as public, one sentence plus the link is fine, more is `[generic]`). That is how you tell a dropped value from an invented one: a statement matching no unit and no excluded subject is `[unsupported]`.
+
+**Generic.** Flag text that explains public background beyond what its units hold: more than one sentence of generic explanation (how a bus or a protocol works, a vendor's install or setup steps, datasheet specs the page copies) where a link would do. That includes the generic part of a `mixed` unit and the text of a unit that is KNOWN EXCLUDED as "linked out, public"; one sentence plus the link and the document's name is fine. Item: `[generic]`, the passage, and what to do: cut it to one sentence plus the unit's link, or ask the human. A sentence a `levitum` unit holds is never `[generic]`.
 
 **Media.** When PLANNED MEDIA is given, compare it with the links and mentions of recordings on the page, by **number and by name**: a recording listed but not linked is `[media]` absent; a link or a sentence about a recording that is not in the list (a "third video", a recording named for a deck the page does not have) is `[media]` unsupported. Without a PLANNED MEDIA list, a recording or video link on the page is `[media]` unsupported.
 
@@ -44,7 +47,7 @@ Rules for every tool you use here:
 
 ## What to return
 
-At most 8 items, most important first, as a numbered list. Recall losses first, then conflicts, media, then unsupported statements.
+At most 8 items, most important first, as a numbered list. Recall losses first, then conflicts, media, generic, then unsupported statements.
 
 ```
 1. [absent] u014 (data, p5-battery) "Charge at 0.5 C" — the page has no charging rate.
@@ -53,7 +56,8 @@ At most 8 items, most important first, as a numbered list. Recall losses first, 
 4. [conflict] "limit 12 A" — u021 says 10 A. (Or: [conflict] u021 says 10 A, u034 says 12 A for the same limit: both are on the page; send to the human, don't choose.)
 5. [inferred] "hover time about 20 min" — comes from u033, origin inferred, not confirmed; the human must confirm it.
 6. [excluded] "RDP is open on 3389" — subject p5-rdp is dropped (u005); take it off the page.
-7. [media] the page links 2 recordings, the plan lists 3 (s12 "Powertrain 2023.mp4" is missing); or: the page mentions a third video that no PLANNED MEDIA entry names.
+7. [generic] "CAN is a differential serial bus where..." (4 sentences) — public background; u021 is linked out as public (CAN in Automation, CiA 301). Cut to one sentence plus the link, or ask the human.
+8. [media] the page links 2 recordings, the plan lists 3 (s12 "Powertrain 2023.mp4" is missing); or: the page mentions a third video that no PLANNED MEDIA entry names.
 ```
 
 Each item: the category, the unit id or the exact quoted passage, and what the author must fix or ask. If the page holds every unit and states nothing else, say "Complete: all N units present, no unsupported statements." and nothing else. If there are more than 8 problems, say how many more there are after the eighth.

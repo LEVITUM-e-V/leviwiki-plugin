@@ -55,7 +55,8 @@ Not tested there: the file upload in Step 6 (it needs a command that PUTs bytes)
 5. **Only what is there.** Describe and extract only what is present; never
    invent specs or values. `validation:researched` by default; never claim
    tested or flight-proven without a linked test or flight and the human's
-   confirmation.
+   confirmation. Generic knowledge with a public source is linked, not copied
+   (Step 5, scope check).
 6. **Low confidence is shown, not hidden.** Present the two most likely
    options and add `confidence:low`; never default silently.
 7. **Long-term knowledge and changelog content never share a page:** no
@@ -177,6 +178,21 @@ that still mixes them. A dated test-log entry in the `log` template is fine,
 with all its sections (Follow-ups, Raw data ...): it is a page of its own
 kind. Detail that changes often (a state or run table) stays in the
 repository; the page summarises and links it.
+
+**"What does LEVITUM add?"** Ask it of every paragraph. Keep what is ours:
+our choices and their reasons, our values and settings, measured values,
+deviations from a vendor default, pitfalls where public docs are wrong or
+missing, who owns what, our procedures, decisions, lessons. A passage that
+is the same for every team using the tool or part (how a CAN bus works, how
+to install ROS, vendor setup steps, datasheet specs) and has a stable public
+source you can name is generic. For each generic passage tell the human and
+offer: **link** (to the named source, its URL from a search or fetch result,
+never from memory, with the document's name kept in the text), **keep** (with
+a reason: hard-won, paywalled or behind a login, a LEVITUM-specific delta) or
+**cut to one sentence plus the link** ("We use X (vendor guide v3, <link>)
+with these three settings changed, because …"). Hard-won knowledge and
+anything behind a paywall, course login or account is not easy to find:
+keep it. If you can't tell, ask; never decide it silently.
 
 **Draft object** (`preview_publish {draft}`):
 - `op`: create | update; `pageId` (update)

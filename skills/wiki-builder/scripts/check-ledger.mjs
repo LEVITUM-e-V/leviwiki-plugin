@@ -43,6 +43,9 @@ export const PHASES = ["scope", "inventory", "decompose", "sweep", "plan", "reco
 /** Verdicts a unit can carry. `pending` is the one not decided yet. */
 export const UNIT_VERDICTS = ["keep", "merge", "link-only", "drop", "out-of-scope", "secret", "pending"];
 
+/** How easy a unit's knowledge is to find elsewhere ("What does LEVITUM add?", migrate.md Step M3/M4). A unit without the field counts as `levitum`. */
+export const UNIT_FINDABILITY = ["levitum", "public", "mixed", "uncertain"];
+
 /** Verdicts of a source item in the inventory. `decomposed` means its units are in units.yaml. */
 export const SOURCE_VERDICTS = ["decomposed", "empty", "duplicate", "irrelevant", "blocked", "pending"];
 
@@ -764,13 +767,16 @@ export function sweepSubjects(units, sources) {
 // ------------------------------------------------- policies, page store and sweep (Steps M1, M3b)
 
 /** The questions asked up front at Step M1; each answer is `state.yaml policies.<key>` (decided_by: user) or the string POLICY_NA. */
-export const POLICY_KEYS = ["scope", "currency", "needs_ok", "media", "third_party", "outside_docs", "archived", "reorganisations", "out_of_scope"];
+export const POLICY_KEYS = ["scope", "currency", "needs_ok", "public_knowledge", "media", "third_party", "outside_docs", "archived", "reorganisations", "out_of_scope"];
 
 /** What a policy that does not apply says. */
 export const POLICY_NA = "asked: not applicable";
 
 /** What `policies.media.mode` may be: link recordings to their decks, decompose them, or ignore them. */
 export const MEDIA_MODES = ["link", "decompose", "ignore"];
+
+/** What `policies.public_knowledge.mode` may be: `link` (the default: generic knowledge with a public source is linked, not copied) or `copy` (the human lets it be placed). */
+export const PUBLIC_MODES = ["link", "copy"];
 
 /** States of a page-store row (pages.yaml). */
 export const PAGE_STATES = ["listed", "candidate", "triaged-out", "digested", "compared", "blocked"];
@@ -794,17 +800,19 @@ export const COMPARE_RE = /^(covered(#.+)?|partly|new|conflict)$/;
  * @param {any} state The parsed state.yaml.
  * @returns {string[]} Problems.
  */
-export function checkPolicies(state) {
+export function checkPolicies(state, { findability = true } = {}) {
   const out = [];
   const pol = state?.policies && typeof state.policies === "object" && !Array.isArray(state.policies) ? state.policies : {};
   for (const k of POLICY_KEYS) {
     const v = pol[k];
+    if (v === undefined && k === "public_knowledge" && !findability) continue;
     if (v === undefined) out.push(`state.yaml policies: "${k}" is missing; ask the intake questions at Step M1 in one batch (an answer that does not apply is the string "${POLICY_NA}")`);
     else if (typeof v === "string") {
       if (v !== POLICY_NA) out.push(`policies.${k}: a plain string must be exactly "${POLICY_NA}"; otherwise a map with text and decided_by: user`);
     } else if (!v || typeof v !== "object" || Array.isArray(v) || v.decided_by !== "user" || !String(v.text ?? "").trim()) {
       out.push(`policies.${k}: needs text (the human's words) and decided_by: user`);
     } else if (k === "media" && v.mode != null && !MEDIA_MODES.includes(v.mode)) out.push(`policies.media: mode "${v.mode}" is not one of ${MEDIA_MODES.join(", ")}`);
+    else if (k === "public_knowledge" && v.mode != null && !PUBLIC_MODES.includes(v.mode)) out.push(`policies.public_knowledge: mode "${v.mode}" is not one of ${PUBLIC_MODES.join(", ")}`);
   }
   return out;
 }
@@ -1304,6 +1312,88 @@ export function dispositionTable(sources, units, state) {
 }
 
 /**
+ * Whether a unit has a findability decision of the human: the decision the unit points to with `decision` or with `confirmed` is a user decision
+ * that lists the unit in `units`, or carries `about: findability` and the unit's subject. A decision about the same subject that is not about
+ * findability (a value conflict: "use the newer value") settles nothing here.
+ * @param {any} state The parsed state.yaml.
+ * @param {any} u A unit.
+ * @returns {boolean}
+ */
+export function hasDecisionNamingUnit(state, u) {
+  return [u?.decision, u?.confirmed].some((id) => {
+    if (id == null || id === "") return false;
+    const d = userDecisions(state).find((x) => String(x.id) === String(id));
+    if (!d) return false;
+    return asList(d.units).map(String).includes(String(u?.id)) || (d.about === "findability" && u?.subject != null && String(d.subject ?? "") === String(u.subject));
+  });
+}
+
+/**
+ * The mode of the `public_knowledge` policy: `copy` only when the human said so, else `link` (the default; a missing mode or "asked: not applicable" is `link`).
+ * @param {any} state The parsed state.yaml.
+ * @returns {"link"|"copy"}
+ */
+export function publicKnowledgeMode(state) {
+  return state?.policies?.public_knowledge?.mode === "copy" ? "copy" : "link";
+}
+
+/**
+ * The findability rules of one unit ("What does LEVITUM add?"). A missing `findability` counts as `levitum` and is never a problem here.
+ * - a value that is not levitum, public, mixed or uncertain is a problem;
+ * - `public` and `mixed` need `public_source` (the title, publisher and version of the public document, never a URL typed from memory);
+ * - from plan on, a placed `public` unit needs a user decision that lists the unit in `units` (or has `about: findability` and its subject), reached by `decision` or `confirmed`; not with policy mode `copy`;
+ * - from plan on, an `uncertain` unit with any verdict but `pending` (placed, link-only, dropped, out of scope) needs such a decision, in every policy mode;
+ * - a `public` unit that is link-only needs a `link` that is an http(s) URL or a wiki /link/<id> URL.
+ * @param {any} u A unit.
+ * @param {{state: any, placed: boolean, at: (phase: string) => boolean}} ctx The parsed state.yaml, whether the unit's verdict places it (keep or merge), and the phase test.
+ * @returns {string[]} Problems.
+ */
+export function checkFindability(u, { state, placed, at }) {
+  const out = [];
+  const id = String(u?.id ?? "");
+  const f = u?.findability;
+  if (f == null) return out;
+  if (!UNIT_FINDABILITY.includes(f)) {
+    out.push(`unit ${id}: findability "${f}" is not one of ${UNIT_FINDABILITY.join(", ")}`);
+    return out;
+  }
+  if ((f === "public" || f === "mixed") && !String(u.public_source ?? "").trim()) {
+    out.push(`unit ${id}: findability ${f} needs public_source (title, publisher and version of the public document the reader can name); without a source it is uncertain, not ${f}`);
+  }
+  const decided = hasDecisionNamingUnit(state, u);
+  const linkOnly = u.verdict === "link-only";
+  if (f === "public" && placed && at("plan") && !decided && publicKnowledgeMode(state) !== "copy") {
+    out.push(`unit ${id}: public knowledge (${String(u.public_source ?? "no source")}) is placed on a page; link it out (link-only, reason public) or record the human's decision to keep it (decision: <id>, decided_by: user, units: [${id}] or about: findability with subject: ${u.subject})`);
+  }
+  if (f === "uncertain" && (u.verdict ?? "pending") !== "pending" && at("plan") && !decided) {
+    out.push(`unit ${id}: findability is uncertain; the human decides (keep on the page, link, or drop) before it gets any verdict: a decision with units: [${id}] (or about: findability and subject: ${u.subject}), then confirmed: <decision id> on the unit`);
+  }
+  if (f === "public" && linkOnly && u.link && wikiLinkId(u.link) == null && !/^https?:\/\/\S+$/i.test(String(u.link).trim())) {
+    out.push(`unit ${id}: a public unit that is link-only needs an http(s) URL (or a wiki /link/<id>) in link, got "${u.link}"; resolve it from a search or fetch result`);
+  }
+  return out;
+}
+
+/**
+ * Warns about a plan page whose placed units are mostly (more than half) public or mixed knowledge: the page may not need to exist.
+ * @param {any[]} pages The plan pages.
+ * @param {any[]} units All units.
+ * @param {any} [state] The parsed state.yaml: a `public` unit under policy `public_knowledge` `mode: copy`, and a unit with a findability decision, are decided and not counted.
+ * @returns {string[]} Warnings.
+ */
+export function genericPageWarnings(pages, units, state = {}) {
+  const out = [];
+  for (const p of pages) {
+    if (!p?.key || p.action === "archive") continue;
+    const mine = units.filter((u) => isPlacedUnit(u) && String(u.target) === String(p.key));
+    if (!mine.length) continue;
+    const generic = mine.filter((u) => (u.findability === "public" || u.findability === "mixed") && !hasDecisionNamingUnit(state, u) && !(u.findability === "public" && publicKnowledgeMode(state) === "copy"));
+    if (generic.length * 2 > mine.length) out.push(`plan ${p.key}: ${generic.length} of its ${mine.length} placed units are public or mixed knowledge (${generic.map((u) => u.id).join(", ")}); this page may not need to exist, link out instead`);
+  }
+  return out;
+}
+
+/**
  * Checks the whole ledger. Pure: the caller reads the files.
  * @param {{state?: any, plan?: any, units?: any, inventory?: any, sweep?: any, pages?: any, extraFiles?: string[], drafts?: Record<string, string>}} files The parsed ledger files (undefined = the file is missing), the names of other files in the folder, and the draft texts by plan key.
  * @param {{close?: boolean, final?: boolean, hashOf?: (text: string) => string}} opts `close`: the end-of-job demands. `final`: any "ledger:" left in a draft fails. `hashOf`: sha256 of a draft, for state.verified.
@@ -1457,6 +1547,7 @@ export function checkLedger(files, opts = {}) {
       problems.push(`unit ${id}: verdict ${v} but it has a target (${u.target})`);
     }
     if (v === "link-only" && !u.link) problems.push(`unit ${id}: link-only needs link, where the source stays`);
+    problems.push(...checkFindability(u, { state, placed, at }));
     if (v === "link-only" && /\/books\/[^/\s]+\/page\/[^/\s#?]+/i.test(String(u.link ?? ""))) problems.push(`unit ${id}: link-only to a full wiki page URL (${u.link}); use /link/<page id>; the script can only match a page by id (slugs change on rename and move)`);
     if (v === "drop" && WIKI_COVERED_CLAIM.test(String(u.reason ?? ""))) problems.push(`unit ${id}: dropped with the reason "${u.reason}", which says the wiki already holds it; that is link-only to the page, a drop is for what the wiki must not keep`);
     // "the page holds it" is only known after the page was decomposed too, so its units sit in the ledger and are compared
@@ -1489,6 +1580,11 @@ export function checkLedger(files, opts = {}) {
     else if (v === "secret") counts.secret++;
     else counts.pending++;
   }
+  // findability: a ledger from before the field has none and every unit counts as levitum (no warning); a ledger where only some units carry it is half-done
+  const readUnits = units.filter((u) => u?.origin !== "human"); // the lead's own units (origin: human) are levitum by definition
+  const withFind = readUnits.filter((u) => u?.findability != null).length;
+  if (withFind && withFind < readUnits.length) warnings.push(`${readUnits.length - withFind} of ${readUnits.length} units have no findability (levitum | public | mixed | uncertain); a unit without it counts as levitum, but the reader should return it for every unit; fill it with ledger.mjs set-findability <unit> <value> [--public-source "<title, publisher, version>"]`);
+  if (at("plan")) warnings.push(...genericPageWarnings(pages, units, state));
   // A drop with a live sibling of the same subject (placed, or link-only: its fact stays where it links, e.g. a page the wiki already has) needs the human's decision.
   const placedSubjects = new Set(units.filter((u) => (isPlacedUnit(u) || isWikiHeldUnit(u)) && u.subject).map((u) => String(u.subject)));
   for (const u of units) {
@@ -1521,7 +1617,7 @@ export function checkLedger(files, opts = {}) {
   }
 
   // the intake answers (Step M1), the searches and the page store (Step M3b), questions, and the source proposal / fates (Step M9)
-  if (at("decompose")) problems.push(...checkPolicies(state));
+  if (at("decompose")) problems.push(...checkPolicies(state, { findability: units.some((u) => u?.findability != null) }));
   const sw = checkSweep({ units, sources, sweep: files.sweep, pages: files.pages, atSweep, atPlan: at("plan") });
   problems.push(...sw.problems);
   warnings.push(...sw.warnings);
@@ -1774,7 +1870,7 @@ export function conflictsView(units, sources) {
 }
 
 /**
- * The text the coverage agent gets for one page: the units mapped to it, and the known excluded ones (never a secret's text).
+ * The text the coverage agent gets for one page: the units mapped to it (with findability and public_source), and the known excluded ones (never a secret's text; a public unit linked out says so).
  * @param {string} key The plan page's key.
  * @param {any[]} units All units.
  * @param {any[]} [media] The inventory rows (`media: true`) the plan page lists in `media`; printed as PLANNED MEDIA so the checker can compare the page's links.
@@ -1789,11 +1885,17 @@ export function unitsFor(key, units, media = [], detail = false) {
     const flags = [`origin ${u.origin}`, `state ${u.state}`];
     if (u.origin === "inferred" && u.confirmed) flags.push(`confirmed ${u.confirmed}`);
     if (u.verdict === "merge") flags.push(`merged into ${u.merged_into}`);
+    if (u.findability) flags.push(`findability ${u.findability}${u.public_source ? ` (public source: ${u.public_source})` : ""}`);
     lines.push(`- ${u.id} | ${u.kind} | ${u.subject} | ${flags.join(", ")} | ${detail ? `${u.verdict}>${u.target} | ` : ""}${u.text}`);
   }
   lines.push("", "KNOWN EXCLUDED (left out on purpose; the page must not state them):");
   const excluded = units.filter((u) => ["link-only", "drop", "out-of-scope", "secret"].includes(u.verdict) && sources.has(String(u.source)));
-  for (const u of excluded) lines.push(`- ${u.id} | ${u.subject} | ${u.verdict}${u.verdict !== "secret" && u.reason ? ` (${u.reason})` : ""}`);
+  for (const u of excluded) {
+    // a public unit linked out is named as such: the page may hold one sentence and the link, nothing more
+    const linkedOut = u.verdict === "link-only" && (u.findability === "public" || u.reason === "public");
+    const why = linkedOut ? ` (linked out, public${u.public_source ? `: ${u.public_source}` : ""})` : u.verdict !== "secret" && u.reason ? ` (${u.reason})` : "";
+    lines.push(`- ${u.id} | ${u.subject} | ${u.verdict}${why}`);
+  }
   if (!excluded.length) lines.push("- (none)");
   if (media.length) {
     lines.push("", "PLANNED MEDIA (the recordings this page links, no more and no fewer; name | url):");

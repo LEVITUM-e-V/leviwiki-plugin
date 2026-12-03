@@ -39,7 +39,8 @@ scope:
 policies:             # the intake answers of Step M1, asked in one batch; every key is needed from phase decompose on. Each: the human's words + decided_by: user, or the string "asked: not applicable"
   scope: {text: "the whole folder", decided_by: user, date: 2026-11-16}
   currency: {text: "the 2024 decks are old, the 2026 ones current", decided_by: user, date: 2026-11-16}
-  needs_ok: {text: "general knowledge is free; P5 facts need my ok", decided_by: user, date: 2026-11-16}
+  needs_ok: {text: "facts about the team's own systems and prototypes need my ok per unit", decided_by: user, date: 2026-11-16}
+  public_knowledge: {text: "generic knowledge with a public source: link it, don't copy it", mode: link, decided_by: user, date: 2026-11-16}   # mode: link (default) | copy
   media: {text: "match each recording to its deck and link it", mode: link, decided_by: user, date: 2026-11-16}   # mode: link | decompose | ignore
   third_party: {text: "vendor documents stay on SharePoint", decided_by: user, date: 2026-11-16}
   outside_docs: "asked: not applicable"
@@ -50,8 +51,8 @@ notes:                # the session's own notes (ledger.mjs note "...")
   - {date: 2026-11-16, text: "the 2023 deck is the German one"}
 next: "decompose s05-s09, then the sweep"   # where to continue after a compaction (ledger.mjs note --next "...")
 counts:               # mandatory from decompose on; update both at EVERY append to units.yaml
-  units: 9
-  max_unit_id: 9
+  units: 10
+  max_unit_id: 10
 decisions:             # only an entry with decided_by: user counts; Claude may suggest, never choose (it writes the human's answer, not its own pick)
   - {id: d1, subject: p5-battery, text: "Datasheet value wins over the 2025 slide: 6S 16000 mAh (measured 15.2 Ah)", decided_by: user, date: 2026-11-16}
   - {id: d2, text: "RDP rule from README kept out of the wiki (opens 3389 to every network)", decided_by: user, date: 2026-11-16}
@@ -136,7 +137,7 @@ with `{id: d7, rows: [s05], text: "Move s05 to _moved-to-wiki", decided_by: user
 
 ```yaml
 sweeps:
-  - {id: sw1, topic: p5-battery, subjects: [p5-battery, p5-charge-current], via: structure, books: [357], listed: 41, outcome: "41 titles listed; 3 candidates"}
+  - {id: sw1, topic: p5-battery, subjects: [p5-battery, p5-charge-current, lipo-balance-charging], via: structure, books: [357], listed: 41, outcome: "41 titles listed; 3 candidates"}
   - {id: sw2, topic: p5-charge, subjects: [p5-charge], via: sweep_wiki, queries: ["How to charge the P5 battery pack", "Akku laden P5"], limit: 20, returned: 4, ranks: [77, 31, 9002, "b!x:01BA"], outcome: "77 mentions it (back-link); 9002 is on topic and compared"}
   - {id: sw3, topic: p5-params, subjects: [p5-params], via: sweep_wiki, queries: ["P5 flight parameters PX4"], limit: 20, returned: 0, ranks: [], outcome: "no page on the topic"}
   - {id: sw4, topic: p5-rdp, subjects: [p5-rdp], via: sweep_wiki, queries: ["ground station remote desktop"], limit: 20, returned: 0, ranks: [], outcome: "no page on the topic"}
@@ -170,15 +171,16 @@ Rules: a page is opened with `get_page` only when it has no row or its `revision
 
 ```yaml
 units:
-  - {id: u001, source: s01, version: "modified 2026-10-01", state: current, kind: data, subject: p5-battery, text: "P5 battery pack: 6S, 16000 mAh nominal", origin: read, verdict: keep, target: p1}
-  - {id: u002, source: s05, version: "modified 2026-09-20", state: current, kind: data, subject: p5-battery, text: "P5 battery pack: 6S, 14000 mAh nominal", origin: read, verdict: drop, reason: "superseded by d1", decision: d1, superseded_by: u001}
-  - {id: u003, source: s01, version: "modified 2026-10-01", state: current, kind: procedure, subject: p5-charge, text: "Charging P5's pack: charge at 0.5 C (8 A); stop at 25.2 V; balance charge only", origin: read, verdict: keep, target: p2}
-  - {id: u004, source: s03, version: "4bd3cc8", state: plan, kind: data, subject: p5-params, text: "P5 flight parameters live in example-params at commit 4bd3cc8", origin: read, verdict: link-only, link: "https://github.com/org/example-params/tree/4bd3cc8"}
-  - {id: u005, source: s03, version: "4bd3cc8", state: plan, kind: risk, subject: p5-rdp, text: "Ground station: ufw allow 3389/tcp (RDP open to every network)", origin: read, verdict: drop, reason: "insecure, human decided d2"}
-  - {id: u006, source: s01, version: "modified 2026-10-01", state: current, kind: changelog, subject: p5-pr, text: "Merged PR 212, bumped px4-firmware", origin: read, verdict: drop, reason: "changelog, belongs to the repository"}
-  - {id: u007, source: s01, version: "modified 2026-10-01", state: current, kind: secret, subject: p5-gs-login, text: "Ground station login exists (value not recorded)", origin: read, verdict: secret, reason: "goes to the password manager; page links it"}
-  - {id: u008, source: s01, version: "modified 2026-10-01", state: current, kind: method, subject: p5-charge-current, text: "Charging P5's pack: 8 A is 0.5 C of 16 Ah", origin: inferred, confirmed: d3, verdict: keep, target: p2}
-  - {id: u009, source: s06, version: "revision 14", state: current, kind: procedure, subject: p5-charge, text: "Charging P5's pack: charge at 0.5 C (8 A); stop at 25.2 V; balance charge only", origin: read, verdict: merge, target: p2, merged_into: u003}
+  - {id: u001, source: s01, version: "modified 2026-10-01", state: current, kind: data, subject: p5-battery, text: "P5 battery pack: 6S, 16000 mAh nominal", origin: read, findability: levitum, verdict: keep, target: p1}
+  - {id: u002, source: s05, version: "modified 2026-09-20", state: current, kind: data, subject: p5-battery, text: "P5 battery pack: 6S, 14000 mAh nominal", origin: read, findability: levitum, verdict: drop, reason: "superseded by d1", decision: d1, superseded_by: u001}
+  - {id: u003, source: s01, version: "modified 2026-10-01", state: current, kind: procedure, subject: p5-charge, text: "Charging P5's pack: charge at 0.5 C (8 A); stop at 25.2 V; balance charge only", origin: read, findability: levitum, verdict: keep, target: p2}
+  - {id: u004, source: s03, version: "4bd3cc8", state: plan, kind: data, subject: p5-params, text: "P5 flight parameters live in example-params at commit 4bd3cc8", origin: read, findability: levitum, verdict: link-only, link: "https://github.com/org/example-params/tree/4bd3cc8"}
+  - {id: u005, source: s03, version: "4bd3cc8", state: plan, kind: risk, subject: p5-rdp, text: "Ground station: ufw allow 3389/tcp (RDP open to every network)", origin: read, findability: levitum, verdict: drop, reason: "insecure, human decided d2"}
+  - {id: u006, source: s01, version: "modified 2026-10-01", state: current, kind: changelog, subject: p5-pr, text: "Merged PR 212, bumped px4-firmware", origin: read, findability: levitum, verdict: drop, reason: "changelog, belongs to the repository"}
+  - {id: u007, source: s01, version: "modified 2026-10-01", state: current, kind: secret, subject: p5-gs-login, text: "Ground station login exists (value not recorded)", origin: read, findability: levitum, verdict: secret, reason: "goes to the password manager; page links it"}
+  - {id: u008, source: s01, version: "modified 2026-10-01", state: current, kind: method, subject: p5-charge-current, text: "Charging P5's pack: 8 A is 0.5 C of 16 Ah", origin: inferred, findability: levitum, confirmed: d3, verdict: keep, target: p2}
+  - {id: u009, source: s06, version: "revision 14", state: current, kind: procedure, subject: p5-charge, text: "Charging P5's pack: charge at 0.5 C (8 A); stop at 25.2 V; balance charge only", origin: read, findability: levitum, verdict: merge, target: p2, merged_into: u003}
+  - {id: u010, source: s01, version: "modified 2026-10-01", state: current, kind: method, subject: lipo-balance-charging, text: "How balance charging works and why a LiPo pack is balanced", origin: read, findability: public, public_source: "Balance charging guide v2, Example Cells", verdict: link-only, reason: public, link: "https://example.com/balance-charging-guide"}
 ```
 
 Fields: `state` is copied from the source row (`current` or `plan`).
@@ -197,6 +199,9 @@ placed sibling and **to drop a unit that comes from a live wiki page**. A placed
 write a secret's value into `text` (the script scans it with the wiki's
 secret-scan patterns). Append a unit, then update `counts.units` and
 `counts.max_unit_id` in `state.yaml` in the same step.
+
+
+`findability` (set by the reader, Step M3; "What does LEVITUM add?"): `levitum` (the unit holds our choices, values, measurements, deviations, pitfalls or procedures), `public` (the same for every team, and a stable public source can be named), `mixed` (a generic part plus a LEVITUM delta; split it into a `public` and a `levitum` unit where possible, a `mixed` unit that stays whole keeps its generic part to one sentence plus the link in the draft) or `uncertain` (the reader can't tell; the human decides at Step M5). `public` and `mixed` need `public_source`: the title, publisher and version of the public document, never a URL (the reader has no web tool; the lead resolves the URL at M4 from a search or fetch result). A unit without `findability` (a ledger from before the field) counts as `levitum`. A `public` unit becomes `link-only` with `reason: public` and an http(s) `link` (a wiki `/link/<id>` is fine too: it may already be on the wiki); placing one needs a decision of the human that lists the unit (`units: [uNNN]`) or carries `about: findability` with its subject (a value-conflict decision on the same subject does not count), reached by `decision: <id>` or `confirmed: <id>` (not with policy `public_knowledge` `mode: copy`, where a placed `public` unit needs none). An `uncertain` unit needs such a decision before it gets any verdict but `pending` (placed, link-only, dropped or out of scope), in both modes.
 
 ## plan.yaml
 
@@ -267,7 +272,7 @@ no hole, so a deleted unit, even the last, shows); **from phase `decompose` on e
 decision with `decided_by: user` counts anywhere; dropping a unit of a live wiki page needs one;
 a `ready-to-delete` proposal is refused unless every unit is accounted for, and a fate that
 changed a source needs the human's decision for that row, `executed_at` and a `version_checked`
-equal to the inventory version;** every unit has a verdict,
+equal to the inventory version;** **findability: a value must be levitum, public, mixed or uncertain; `public` and `mixed` need `public_source`; from `plan` on a placed `public` unit (unless policy `public_knowledge` has `mode: copy`) and an `uncertain` unit with any verdict but `pending` need a user decision that lists the unit (`units`) or has `about: findability` and its subject, via `decision` or `confirmed`; `public_knowledge.mode` is link or copy, missing means link, and the key itself is required only when some unit has `findability`; a `public` link-only unit's `link` is an http(s) URL or a wiki `/link/<id>`; a plan page whose placed units are mostly (over half) undecided `public` or `mixed` gets a warning (decided units and `public` units under `mode: copy` are left out); a unit without `findability` counts as `levitum`, with a warning only when some units have the field and others not (`origin: human` units are not counted);** every unit has a verdict,
 one target in the plan, its companion fields; state, restricted, inferred,
 risk, plan, merge and supersede rules of the fields above; no secret pattern in
 a unit or draft; units differing within one subject have a decision (an error
@@ -297,6 +302,7 @@ so:
 | `add-source <input>` | appends inventory rows (`s01`… assigned, verdict `pending` unless given); a source may be `pending` while its units are added (until the plan) |
 | `set-source-verdict <id> <verdict> [--reason …] [--block-reason …] [--duplicate-of <id>] [--no-knowledge …]` | sets a source's verdict and its companion fields |
 | `set-unit-verdict <id> <verdict> [--target <plan key>] [--link <url>] [--reason …] [--decision <id>] [--merged-into <unit>] [--superseded-by <unit>] [--confirmed <id>]` | changes a unit's verdict in place (the one change to a unit line: text, source and id never change); the old verdict's target, link, reason and pointers are cleared, `decision` and `confirmed` stay; the whole check runs on the result |
+| `set-findability <id> <levitum\|public\|mixed\|uncertain> [--public-source "<text>"]` | sets or changes a unit's findability in place (text, source and id never change); `public` and `mixed` need a `public_source` (given now or already on the unit); the whole check runs on the result, so an uncertain unit that already has a verdict needs its decision first |
 | `add-review <input>` | records `{plan, coverage: ok\|findings, cold?: ok\|findings\|skipped, sha256}` (the `SHA256:` line of the bundle the agent got; refused when the draft is different now) in `state.yaml` `reviews` with today's date, replacing an earlier entry of that page |
 | `add-units <input>` | appends units: ids `u001`… assigned, `version`/`state` taken from the source row (the source may still be `pending`), verdict `pending` unless given, `counts` in `state.yaml` updated in the same step; creates the `units:` header of an empty or header-less file, and refuses (exit 1, nothing written) when the result would not read back as the old units plus the new ones; refuses a bad kind, a secret pattern, an unknown source |
 | `add-decision <input>` | appends a decision (`text` is the human's own words; `decided_by: user`, id and date are added) |
@@ -344,4 +350,4 @@ number of units, and `counts` in `state.yaml`; look for gaps in the unit ids; no
 placed) one existing target; each blocked source has a reason; search every draft
 for `TODO`, `TBD`, `draft:` and `{{`; each link is `/link/<id>`, `ledger:<key>`
 of a plan page or an absolute URL; each "Table N"/"Figure N"/"below" has its
-table or figure; same-subject units that differ have a decision of the human (`decided_by: user`); every unit subject is under a sweep topic, every ranked page has a `pages.yaml` row, a digested page has headings and a digest, a candidate is digested or triaged out, every intake answer is in `policies`, a yes to rows or a short yes names its question, and the job folder holds no undocumented file; no unit of a live wiki page is dropped without a decision; no source is proposed `ready-to-delete` while a unit is pending, unplaced or dropped without a decision, and none is deleted, moved, renamed or edited without the human's decision naming that row and a re-read version equal to the inventory's; no pending unit before verify; a restricted source's units are only on restricted pages; plan units and inferred units have their decisions. For each draft: its plan page's `template` headings are `##` headings in that order, each with real text under it; a procedure unit sits on a task (or `also: task`) page, no changelog or todo unit is placed, no data unit sits on a concept or task page in an Area (unless a `mixed` decision), a decision unit is alone on a note page; each Area that gets a new page has `state.overview` filled and its overview page edited in the plan (or a `skip_overview` decision).
+table or figure; same-subject units that differ have a decision of the human (`decided_by: user`); every unit subject is under a sweep topic, every ranked page has a `pages.yaml` row, a digested page has headings and a digest, a candidate is digested or triaged out, every intake answer is in `policies`, a yes to rows or a short yes names its question, and the job folder holds no undocumented file; each unit's `findability` (if given) is one of the four, `public` and `mixed` units name a `public_source`, a placed `public` unit (unless `mode: copy`) and an `uncertain` unit with a verdict have a decision of the human listing the unit (or `about: findability`); no unit of a live wiki page is dropped without a decision; no source is proposed `ready-to-delete` while a unit is pending, unplaced or dropped without a decision, and none is deleted, moved, renamed or edited without the human's decision naming that row and a re-read version equal to the inventory's; no pending unit before verify; a restricted source's units are only on restricted pages; plan units and inferred units have their decisions. For each draft: its plan page's `template` headings are `##` headings in that order, each with real text under it; a procedure unit sits on a task (or `also: task`) page, no changelog or todo unit is placed, no data unit sits on a concept or task page in an Area (unless a `mixed` decision), a decision unit is alone on a note page; each Area that gets a new page has `state.overview` filled and its overview page edited in the plan (or a `skip_overview` decision).
