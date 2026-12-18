@@ -1,6 +1,6 @@
 # leviwiki-plugin
 
-The Claude plugin for the LEVITUM wiki: the `wiki-search`, `wiki-builder` and `wiki-maintenance` skills,
+The Claude plugin for the LEVITUM wiki: the `wiki-search`, `wiki-builder`, `wiki-migrate` and `wiki-maintenance` skills,
 their agents, and the entry for the LEVITUM MCP gateway.
 
 **Who it is for:** LEVITUM e.V. members only. It does nothing without a LEVITUM gateway and a

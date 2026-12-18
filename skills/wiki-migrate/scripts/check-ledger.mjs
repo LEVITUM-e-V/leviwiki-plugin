@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Invariant check for a wiki migration job (skills/wiki-builder/reference/migrate.md). No LLM,
+// Invariant check for a wiki migration job (skills/wiki-migrate/SKILL.md). No LLM,
 // no network, no dependencies: plain Node, so it runs from a plugin install.
 //
 //   node check-ledger.mjs <job dir> [--close] [--final] [--order] [--layers] [--json]
@@ -14,7 +14,7 @@
 //             every page is published and every question answered
 //   --final   also fails a `ledger:<key>` link in a draft (the link pass is done)
 //   --order   prints the publish order (pages without links to other new pages first)
-//   --layers  prints the changesets of a job: the pages in publish order, grouped within the gateway's limits (40 ops, 25 creates, 1.2 million characters), and the pages in a cycle with their link-fixup changeset
+//   --layers  prints the changesets of a job: the pages in publish order, grouped within the gateway's limits (40 ops, 25 creates, 1.2 million characters: the script keeps a margin under the server's limit of 1,500,000), and the pages in a cycle with their link-fixup changeset
 //   --json    prints the report as JSON
 //   --subjects     every subject with its units (the lead normalises subjects from this, not from units.yaml)
 //   --conflicts    only the subjects whose live units differ, with both texts and sources (a wiki source with its revision and last-reviewed)
@@ -36,6 +36,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join, posix, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { findTodoMarkers, withoutMarkerWord } from "./todo-marker.mjs";
 
 /** The phases of a job, in order. A few checks only bite from `draft` on. */
 export const PHASES = ["scope", "inventory", "decompose", "sweep", "plan", "reconcile", "draft", "verify", "publish", "close"];
@@ -307,9 +308,11 @@ const asList = (v) => (Array.isArray(v) ? v : []);
 /**
  * Placeholders that must not survive into a draft. Case-insensitive; looked for outside fenced and inline code
  * only (a code sample may say TODO), so a placeholder inside a code block is not caught by design.
+ * A deliberate marker (`TODO: text` or `TODO(name): text` at the start of a line, todo-marker.mjs) is allowed: the weekly
+ * report lists the page for the Area's Team Lead or the stewards. checkDraft takes the word out of marker lines before it looks.
  */
 const PLACEHOLDERS = [
-  [/\bto-?do\b/i, "TODO"],
+  [/\bto-?do\b/i, "TODO", "; a deliberate marker reads `TODO: text` or `TODO(name): text` at the start of a line, otherwise remove it"],
   [/\bfixme\b/i, "FIXME"],
   [/\btbd\b/i, "TBD"],
   [/\bto be (?:determined|defined|decided|added|written)\b/i, "to be determined"],
@@ -384,8 +387,8 @@ export function checkDraft(key, md, planKeys, opts = {}) {
   // --final: any "ledger:" left in the raw text (angle-bracket, HTML, reference-style, bare, in code), not just inline links.
   if (opts.final && /(?<![\w])ledger:(?=[A-Za-z0-9_])/i.test(md)) problems.push(`draft ${key}: "ledger:" is still in the text (the link pass should have made every link /link/<id>)`);
   for (const id of secretHits(md)) problems.push(`draft ${key}: matches the secret pattern ${id}`);
-  const text = withoutCode(md);
-  for (const [re, label] of PLACEHOLDERS) if (re.test(text)) problems.push(`draft ${key}: placeholder left (${label})`);
+  const text = withoutMarkerWord(withoutCode(md));
+  for (const [re, label, hint = ""] of PLACEHOLDERS) if (re.test(text)) problems.push(`draft ${key}: placeholder left (${label})${hint}`);
 
   for (const m of text.matchAll(/!?\[[^\]]*\]\(([^)\s]*)(?:\s+"[^"]*")?\)/g)) {
     const url = m[1];
@@ -442,7 +445,7 @@ export function sections(md) {
   return out;
 }
 
-/** A section body counts as empty when nothing is left after comments, dashes, ellipses and placeholder words. */
+/** A section body counts as empty when nothing is left after comments, dashes, ellipses, placeholder words and TODO marker lines (a section that holds only a marker has no content yet). */
 const EMPTY_LINE = /^(?:[-*_>.…—–|\s]*|n\/?a|tbd|todo|fixme|none|none yet|empty|placeholder|\.\.\.)\.?$/i;
 
 /**
@@ -453,7 +456,7 @@ function isEmptySection(body) {
   return body
     .replace(/<!--[\s\S]*?-->/g, "")
     .split("\n")
-    .every((l) => EMPTY_LINE.test(l.trim()));
+    .every((l) => EMPTY_LINE.test(l.trim()) || findTodoMarkers(l).length > 0);
 }
 
 /**
@@ -515,7 +518,8 @@ export function checkPageType(page, placed, mixedOk) {
   const type = String(page.type ?? "");
   const form = String(page.form ?? "");
   for (const u of placed) {
-    if (u.kind === "changelog" || u.kind === "todo") soft.push(`plan ${key}: unit ${u.id} is a ${u.kind}, which belongs to the repository or tracker, not a page (scope rule); drop it or link it`);
+    if (u.kind === "changelog") soft.push(`plan ${key}: unit ${u.id} is a changelog, which belongs to the repository or tracker, not a page (scope rule); drop it or link it`);
+    else if (u.kind === "todo") soft.push(`plan ${key}: unit ${u.id} is a todo: a list of chores belongs to the repository or tracker, not a page (scope rule), so drop it or link it; a todo attached to this page's content stays, written in the draft as a marker line \`TODO: text\` or \`TODO(name): text\``);
   }
   if (!placed.length) return { soft, warn };
   if (!type) {
@@ -668,7 +672,7 @@ export const SWEEP_MIN_LIMIT = 20;
 export const SWEEP_LIMIT_WIDE = 50;
 /** Most topics a job's sweep may have (unit subjects are grouped into topics at Step M3b). */
 export const MAX_TOPICS = 15;
-/** How a sweep record was made: the wiki structure (list_pages, or one search per book), sweep_wiki, or plain search_wiki calls. */
+/** How a sweep record was made: the wiki structure (`list`, or one search per book), sweep_wiki, or plain search_wiki calls. */
 export const SWEEP_VIA = ["structure", "sweep_wiki", "search_wiki"];
 
 /** Where a source lives (inventory `kind`). */
@@ -970,11 +974,11 @@ export function checkPages({ rows, units, plan, state, atPlan, atDraft, atPublis
       if (!p || (p.action !== "update" && p.action !== "archive") || p.page_id == null) continue;
       const row = byId.get(String(p.page_id));
       if (!row) {
-        problems.push(`plan ${p.key}: edits page ${p.page_id}, which has no row in pages.yaml; read it (get_page) and record its revision`);
+        problems.push(`plan ${p.key}: edits page ${p.page_id}, which has no row in pages.yaml; read it (get) and record its revision`);
         continue;
       }
       if (row.revision_rechecked == null) problems.push(`plan ${p.key}: page ${p.page_id} is edited but its revision was not re-read before publishing (revision_rechecked)`);
-      else if (row.revision == null && row.reread !== "get_page") problems.push(`plan ${p.key}: page ${p.page_id} has no revision in its row (a keyword-only or degraded result carries none), so drift can't be seen; re-read it with get_page and record reread: get_page (and compare its units again if it changed)`);
+      else if (row.revision == null && row.reread !== "get") problems.push(`plan ${p.key}: page ${p.page_id} has no revision in its row (a keyword-only or degraded result carries none), so drift can't be seen; re-read it with get and record reread: get (and compare its units again if it changed)`);
       else if (row.revision != null && String(row.revision_rechecked) !== String(row.revision)) problems.push(`plan ${p.key}: page ${p.page_id} is at revision ${row.revision_rechecked}, it was digested at ${row.revision}; read it again, update its row, and preview again`);
     }
   }
@@ -1250,7 +1254,7 @@ export function checkDispositions(sources, units, state) {
           if (!s.new_path) problems.push(`inventory ${id}: ${d} needs new_path (mirror the wiki structure, e.g. one folder per Area)`);
           else if (hasDotDot(s.new_path)) problems.push(`inventory ${id}: new_path "${s.new_path}" has a ".." segment`);
           if (!Array.isArray(s.breaks)) problems.push(`inventory ${id}: ${d} needs breaks, the wiki links the new path would break (an empty list when none)`);
-          else if (s.breaks.length && !s.order) problems.push(`inventory ${id}: ${d} breaks ${s.breaks.length} wiki link(s); give the order that avoids it (order: move, then update the links with preview_edit and a yes)`);
+          else if (s.breaks.length && !s.order) problems.push(`inventory ${id}: ${d} breaks ${s.breaks.length} wiki link(s); give the order that avoids it (order: move, then update the links with edit and a yes)`);
         }
       }
     }
@@ -1702,7 +1706,7 @@ export function checkLedger(files, opts = {}) {
     if (!e?.plan || !e.reason) problems.push("state.yaml: a skipped entry needs plan and reason");
     else skipped.set(String(e.plan), e.reason);
   }
-  // changesets: one entry per preview_changeset / apply_changeset run (migrate-publish.md), so a later session can resume it.
+  // changesets: one entry per changeset run (reference/publish.md), so a later session can resume it.
   const changesets = asList(state.changesets);
   for (const c of changesets) {
     if (!c?.run_id && c?.status !== "previewed") problems.push("state.yaml: a changesets entry needs run_id (from the apply result) unless its status is previewed");
@@ -1780,7 +1784,7 @@ export function checkLedger(files, opts = {}) {
         problems.push(`close: page ${p.key} is not published (no published entry with its id) and not skipped (a skipped entry with a reason)`);
       }
     }
-    for (const c of changesets) if (c?.status !== "applied") problems.push(`close: changeset ${c?.run_id ?? "(not applied)"} is ${c?.status ?? "without a status"}: resume it (preview_changeset with resume) or record why it was dropped`);
+    for (const c of changesets) if (c?.status !== "applied") problems.push(`close: changeset ${c?.run_id ?? "(not applied)"} is ${c?.status ?? "without a status"}: resume it (propose a changeset with resume) or record why it was dropped`);
     for (const q of asList(state.open_questions)) if (q?.status !== "answered") problems.push(`close: question ${q?.id ?? "?"} is still open`);
     if (!opts.final) warnings.push("close: run with --final too, so leftover ledger: links fail");
   }

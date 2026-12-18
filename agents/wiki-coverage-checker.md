@@ -1,7 +1,7 @@
 ---
 name: wiki-coverage-checker
-description: Checks one wiki page draft against the knowledge units mapped to it, both ways. Recall - is every unit on the page? Precision - does the page state a rule, value, limit or policy that no unit holds? Called by the wiki-builder skill's migration route after drafting a page and before its preview; it gets only the draft and its units, never the sources or the conversation. Read-only.
-tools: mcp__plugin_leviwiki_leviwiki__search_wiki, mcp__plugin_leviwiki_leviwiki__get_page
+description: Checks one wiki page draft against the knowledge units mapped to it, both ways. Recall - is every unit on the page? Precision - does the page state a rule, value, limit or policy that no unit holds? Called by the wiki-migrate skill after drafting a page and before its preview; it gets only the draft and its units, never the sources or the conversation. Read-only.
+tools: mcp__plugin_leviwiki_leviwiki__search_wiki, mcp__plugin_leviwiki_leviwiki__get
 model: sonnet
 ---
 
@@ -35,14 +35,15 @@ Nothing else.
 
 **Links.** A SharePoint or OneDrive link on the page must be one the block's PLANNED MEDIA or UNITS name (or an inventory url the plan row lists); a SharePoint link you can't trace to any of them is `[unsupported]` ("link not traceable to a source row"), because it may have been built from a folder path.
 
-Use `search_wiki` or `get_page` only to check that a page the draft links exists; never to check a claim. Never ask for the sources. A linked page with `aiBlocked: true` is not read; report it as blocked.
+Use `search_wiki` or `get` only to check that a page the draft links exists; never to check a claim. Never ask for the sources. A linked page with `aiBlocked: true` is not read; report it as blocked.
 
 <!-- generated:shared-rules (generated from skills/_shared/agent-rules.md, do not edit this copy) -->
 Rules for every tool you use here:
-- `search_wiki`: `query` is one English sentence about what you look for; `keywords` are up to 3 short variants (the term in English, its German form as its own variant, a part number), and every word of a variant must be on the page. A hybrid hit's `url` ends in `/link/<page id>`; a keyword-fallback hit has `id` and `type` only, and only `type: "page"` ids go to `get_page`.
+- `search_wiki`: `query` is one English sentence about what you look for; `keywords` are up to 3 short variants (the term in English, its German form as its own variant, a part number), and every word of a variant must be on the page. A hybrid hit's `url` ends in `/link/<page id>`; a keyword-fallback hit has `id` and `type` only, and only `type: "page"` ids go to `get`.
 - A hit or page with `aiBlocked: true` (`aiBlockedReason` `no-ai` or `secret-scan`) keeps AI out: you get the title only. Never try to get its text another way (no search for its title), and don't answer from it.
 - Quote or summarise a wiki page's text only where your return format below asks for it; otherwise give its title and link.
 - `onedrive` hits are files: link them, never copy their content. A wiki hit's `revision_count` (or `updated_at`) says whether a page you already know changed; a OneDrive hit's `ref` opens the file. Many queries: one `sweep_wiki` call (if the tool exists), never parallel `search_wiki` fan-out.
+- Reads: `list({type, ...})` and `get({type, id})`; read `coverage` of a list before you call it complete.
 <!-- /generated:shared-rules -->
 
 ## What to return

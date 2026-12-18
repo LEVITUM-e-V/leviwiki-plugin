@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes the ledger of a wiki migration job (skills/wiki-builder/reference/migrate-ledger.md) so no session edits YAML by hand.
+// Writes the ledger of a wiki migration job (skills/wiki-migrate/reference/ledger.md) so no session edits YAML by hand.
 // No LLM, no network, no dependencies: plain Node. It reads the job folder with the same YAML subset as check-ledger.mjs,
 // changes one thing in memory, runs the full check on the result and writes only when the change adds no problem.
 //

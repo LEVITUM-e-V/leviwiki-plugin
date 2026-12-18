@@ -7,7 +7,7 @@ mapped to it (never the sources or the conversation) and answers with at most
 ## The call
 
 `leviwiki:wiki-coverage-checker` with the output of `check-ledger.mjs <job> --bundle <page key>`,
-**pasted into the prompt as printed** (the agent has only `search_wiki`, `get_page` and `get_wiki_structure`: it cannot read
+**pasted into the prompt as printed** (the agent has only `search_wiki`, `get` and `get_wiki_structure`: it cannot read
 `drafts/<key>.md`). The block holds: the title, the plan row, the draft between
 `----- DRAFT BEGIN -----` / `----- DRAFT END -----`, the units placed on this page (with `origin`, `state`, `confirmed`), a KNOWN
 EXCLUDED list (linked, dropped, secret units: subject and verdict, never a secret's
@@ -62,5 +62,5 @@ step and the script run again for that page, then its sha256 goes into `state.ve
 
 ## A lost unit found later
 
-A unit missing from a published page: `preview_edit` with an `insert-section-after`
-or `replace-section` op (reference/migrate-publish.md), `reviewed` false, not a rewrite.
+A unit missing from a published page: `edit` with an `insert-section-after`
+or `replace-section` op (publish.md), `reviewed` false, not a rewrite.

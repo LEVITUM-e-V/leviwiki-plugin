@@ -8,16 +8,16 @@
     {
       "name": "leviwiki",
       "displayName": "LeviWiki",
-      "version": "1.1.19",
+      "version": "1.2.0",
       "source": "./",
-      "description": "The wiki-search skill (answer questions from the wiki), the wiki-builder skill (capture, and migration of many sources into many pages, splits and merges) with its wiki-cold-reader, wiki-coverage-checker and wiki-source-reader agents, the wiki-maintenance skill (issues, restructure), plus the hosted MCP gateway (search, read, publish to wiki.levitum.de)",
-      "skills": ["./skills/wiki-search", "./skills/wiki-builder", "./skills/wiki-maintenance"],
+      "description": "The wiki-search skill (answer questions from the wiki), the wiki-builder skill (capture) with its wiki-cold-reader agent, the wiki-migrate skill (many sources into many pages, splits and merges) with its wiki-coverage-checker and wiki-source-reader agents, the wiki-maintenance skill (issues, restructure), plus the hosted MCP gateway (search, read, publish to wiki.levitum.de)",
+      "skills": ["./skills/wiki-search", "./skills/wiki-builder", "./skills/wiki-migrate", "./skills/wiki-maintenance"],
       "agents": ["./agents/wiki-cold-reader.md", "./agents/wiki-coverage-checker.md", "./agents/wiki-source-reader.md"],
       "mcpServers": {
         "leviwiki": {
           "type": "http",
           "url": "${user_config.mcp_url}",
-          "headers": { "X-Leviwiki-Plugin-Version": "1.1.19" }
+          "headers": { "X-Leviwiki-Plugin-Version": "1.2.0" }
         }
       },
       "userConfig": {

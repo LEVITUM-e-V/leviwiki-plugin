@@ -1,7 +1,7 @@
 ---
 name: wiki-cold-reader
-description: Reads a wiki page draft cold, as a new LEVITUM member would, and lists what it can't understand or act on. Called by the wiki-builder skill after drafting and before preview_publish; it gets only the draft, never the conversation that produced it. Read-only.
-tools: mcp__plugin_leviwiki_leviwiki__search_wiki, mcp__plugin_leviwiki_leviwiki__get_page, mcp__plugin_leviwiki_leviwiki__get_wiki_structure
+description: Reads a wiki page draft cold, as a new LEVITUM member would, and lists what it can't understand or act on. Called by the wiki-builder and wiki-migrate skills after drafting and before the proposal (propose); it gets only the draft, never the conversation that produced it. Read-only.
+tools: mcp__plugin_leviwiki_leviwiki__search_wiki, mcp__plugin_leviwiki_leviwiki__get, mcp__plugin_leviwiki_leviwiki__get_wiki_structure
 model: sonnet
 ---
 
@@ -29,10 +29,11 @@ One block in the prompt, as `check-ledger.mjs <job> --bundle <page key> --cold` 
 
 <!-- generated:shared-rules (generated from skills/_shared/agent-rules.md, do not edit this copy) -->
 Rules for every tool you use here:
-- `search_wiki`: `query` is one English sentence about what you look for; `keywords` are up to 3 short variants (the term in English, its German form as its own variant, a part number), and every word of a variant must be on the page. A hybrid hit's `url` ends in `/link/<page id>`; a keyword-fallback hit has `id` and `type` only, and only `type: "page"` ids go to `get_page`.
+- `search_wiki`: `query` is one English sentence about what you look for; `keywords` are up to 3 short variants (the term in English, its German form as its own variant, a part number), and every word of a variant must be on the page. A hybrid hit's `url` ends in `/link/<page id>`; a keyword-fallback hit has `id` and `type` only, and only `type: "page"` ids go to `get`.
 - A hit or page with `aiBlocked: true` (`aiBlockedReason` `no-ai` or `secret-scan`) keeps AI out: you get the title only. Never try to get its text another way (no search for its title), and don't answer from it.
 - Quote or summarise a wiki page's text only where your return format below asks for it; otherwise give its title and link.
 - `onedrive` hits are files: link them, never copy their content. A wiki hit's `revision_count` (or `updated_at`) says whether a page you already know changed; a OneDrive hit's `ref` opens the file. Many queries: one `sweep_wiki` call (if the tool exists), never parallel `search_wiki` fan-out.
+- Reads: `list({type, ...})` and `get({type, id})`; read `coverage` of a list before you call it complete.
 <!-- /generated:shared-rules -->
 
 ## What to return
