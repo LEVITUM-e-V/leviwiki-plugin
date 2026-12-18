@@ -48,6 +48,14 @@ Reading the results, by `source`:
 - `books: [ids]` searches only those books (a scoped search has no OneDrive or GitHub hits).
 - Many searches at once: `sweep_wiki` (`queries: [{key, query, keywords?}]`, distinct `key`s, up to 15; pass already judged page ids as `known`). Never fan out parallel `search_wiki` calls.
 
+## Links between pages
+
+Judge every link by the filing rule of the same name in `get_wiki_structure` `rules` (who needs it, and whether the other page is higher, the same level or lower), not by how close the topic is. A search hit is a candidate, not a link.
+- **Writes nothing elsewhere:** a link in the text or Related section of the page you are writing.
+- **Writes a new revision of the other page:** every id in `relatedPageIds` (a back-link), a `link` mention made into an update, an edit that adds a link. Each needs a reason for that page's reader; none is a normal answer, more than 3 means you are linking by topic.
+- **A higher page** (an Area or book overview, a page covering the whole topic) gets no back-link and no Related entry by default; the rule's special cases name when it does. When the new page changes what the higher page says, propose an `edit` of that sentence instead.
+- In the preview, under what the human must decide, list each back-link with its level and one line on what that page's reader gains, so the human can strike one.
+
 ## AI-free pages: `no-ai`
 
 - A page keeps AI out when it has the `no-ai` tag, when its book has `ai: false` in `get_wiki_structure` (today Business & sponsoring, Finance, Office & workspaces), or when its book has no steward approval yet (`aiBlockedReason: "unapproved"`: a book someone made by hand; the stewards were mailed, and a steward opens it with `approve_book`). Members can read such a page in BookStack; you get metadata only.

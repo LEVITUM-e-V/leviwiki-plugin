@@ -84,8 +84,12 @@ already in the conversation.
 ## Step 3 — Duplicates and relations
 Before asking anything: a strong match turns a new page into an update.
 - `search_wiki` (`query` one English sentence, `keywords` up to 3 variants:
-  common.md, "Searching"), then `get` the best hits. Keep the 2-3 most related
-  pages' ids for `relatedPageIds`.
+  common.md, "Searching"), then `get` the best hits.
+- **Links** (common.md, "Links between pages"): per hit decide a link from the
+  new page, a back-link (`relatedPageIds`, a new revision of that page) or
+  none, by who needs it and whether it is higher, the same level or lower. A
+  higher page (an overview) gets no back-link unless the rule's special cases
+  apply. Zero back-links is a normal answer.
 - `source: onedrive` hits are files: link them, never copy or upload them again.
 
 ## Step 4 — Ask only for real gaps
@@ -138,7 +142,8 @@ If you can't tell, ask; never decide silently.
 newChapterName, title, markdown, tags, relatedPageIds?, assetHashes?}}`: `tags` is `[{name, value}]`
 with one `type`, `status:draft` for a new page, never `last-reviewed`
 (publishing sets it). `relatedPageIds` get a back-link (not a `no-ai` page;
-the summary says which pages got none and why).
+the summary says which pages got none and why): only the pages Step 3 kept
+for their readers' sake, not every related hit.
 
 ## Step 6 — Files and images (only if there are any)
 Read [reference/files.md](reference/files.md) before the first file step:
@@ -164,7 +169,8 @@ Under gate `require` the human presses **Approve on the review page**; a typed
 yes is not the approval (common.md, "Writes").
 Show it as [reference/preview.md](reference/preview.md) lays out: the review
 link, the `summary` as returned, what the human must decide (`confidence:low`,
-`tagIssues`, a new chapter, open cold-reader questions), the content, and one
+`tagIssues`, a new chapter, open cold-reader questions, each back-link with
+its reason), the content, and one
 question: publish, change something, or cancel. After the yes `confirm({token})`;
 report the url, back-links, attachments and how to undo (preview.md).
 

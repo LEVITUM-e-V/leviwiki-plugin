@@ -25,7 +25,7 @@ For each set, in order (a later set only after the previous one is applied and i
 ## The loop, per page (fallback: no `changeset` kind)
 
 1. `phase: publish` once. Links in the text sent to the proposal: a `ledger:<key>` of a published page becomes `/link/<id>`; of a page without an id yet, plain text (the draft file keeps `ledger:`).
-2. New page: `propose({kind: "publish", input: {draft}})` (`relatedPageIds` for back-links, never a `no-ai` page's). Existing page: `propose({kind: "edit", input: {pageId, ops, tags, summary, reviewed}})` with section ops as above. Show it as wiki-builder's preview does (review link, summary, what the human decides, diff, one question).
+2. New page: `propose({kind: "publish", input: {draft}})` (`relatedPageIds` for back-links, never a `no-ai` page's, and only pages that pass common.md, "Links between pages"). Existing page: `propose({kind: "edit", input: {pageId, ops, tags, summary, reviewed}})` with section ops as above. Show it as wiki-builder's preview does (review link, summary, what the human decides, diff, one question).
 3. **Before a proposal for an existing page, re-read its revision** (`get`, or `list` / a search hit's `revision_count`) and record it as `revision_rechecked` in its `pages.yaml` row (`ledger.mjs upsert-page`). A value other than the row's `revision` means the page changed since it was digested: read it again, redo the compare for its units, propose again. A row **without** `revision` is re-read with `get` and gets `reread: get`. The script checks this from `publish` on.
 4. After the yes: `confirm({token})`. **Write the id into `state.yaml` `published` before anything else** (`- {plan: p1, page_id: 612}`); a page not published gets `skipped: [{plan, reason}]`.
 
