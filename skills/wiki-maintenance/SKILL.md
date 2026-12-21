@@ -18,7 +18,7 @@ Writes are `propose` / `confirm` ([reference/common.md](reference/common.md), "W
 **Modes** (default A):
 - **A, maintenance:** work the open issues.
 - **B, restructure:** file many pages into one Area with a `restructure` proposal. Switch when most open issues are `outside-area` / `no-type`, or the user names an Area.
-- **C, structure:** the wiki and the structure spec have drifted (`structure-drift` conflicts, `tag-vocabulary` findings with a `renameHint`, a rename).
+- **C, structure:** the wiki and the approved structure have drifted (`structure-drift` findings: `repair_structure` makes what is missing; conflicts, `tag-vocabulary` findings with a `renameHint`, a rename).
 
 ## Before anything
 1. **Check your tools.** No `list`: say the leviwiki plugin isn't connected and stop. The steward kinds (`structure_fix`, `restructure`, `tag_rename`, `undo`, `move`, `delete_empty`, `edit_container`) appear in `propose`'s description only for members of the `LeviWiki-Stewards` group. If you need one and it is missing, say: "The steward tools are missing: you need to be in the LeviWiki-Stewards group, then sign in again (Claude Code: `/mcp` → Authenticate; Claude Desktop or claude.ai: disconnect and reconnect the leviwiki connector). If you are, the gateway's STEWARD_GROUP_ID isn't set up." Then continue report-only; never improvise another way to write.

@@ -105,9 +105,11 @@ confirmation of any asset to store.
   show titles and placement. If Step 3 found a good page of the same type in the
   same Area, match its level of detail, not its content.
 - **Chapter:** always a topic chapter of its book, never a type-named one
-  (prototype books: Overview, Design, Airframe, Powertrain, Avionics, Flight
-  tests). Reuse one from `list`; a new one is `newChapterName` only after the
-  human confirmed what common.md ("Structure") says to ask.
+  (prototype books: their template's, Overview, Design, Airframe, Powertrain,
+  Avionics, Flight tests, plus any topic chapter). Reuse one from `list`; a
+  template chapter the book lacks (`missingTemplateChapters`) is
+  `newChapterName` with its exact name; any other new one only after the human
+  confirmed what common.md ("Structure") says to ask.
 - **Existing page:** start from it (`get`: `format`, `sections`) and change it
   with `edit`, Step 8a; a `publish` update is deprecated.
 
